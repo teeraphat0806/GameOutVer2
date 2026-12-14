@@ -122,3 +122,8 @@ export async function uploadImage(fileOrDataUrl, folder = 'covers') {
   const { url } = await request('/api/upload', { method: 'POST', body: form });
   return url;
 }
+
+// ---------- Facebook ----------
+export async function syncFacebookPosts() {
+  return postJson('/api/facebook/sync', {});
+}

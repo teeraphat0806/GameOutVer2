@@ -2,6 +2,7 @@
 
 import { Link, useParams } from '@/lib/router';
 import { ArrowLeft, ArrowRight, BriefcaseBusiness, Mail, ShieldCheck, Scale } from 'lucide-react';
+import { socialLinks } from '../../data/siteConfig';
 import './AboutPage.css';
 
 const pageContent = {
@@ -81,12 +82,19 @@ const pageContent = {
     icon: Mail,
     sections: [
       {
+        title: 'เพจ Facebook ของ GameOut',
+        paragraphs: [
+          'ติดตามข่าวเกมอัปเดตใหม่ พูดคุย หรือส่งข้อความหาทีมงานได้โดยตรงผ่านเพจ Facebook ของ GameOut',
+        ],
+      },
+      {
         title: 'ข้อเสนอแนะและการมีส่วนร่วม',
         paragraphs: [
           'ขณะนี้เว็บไซต์ยังไม่มีแบบฟอร์มส่งข้อความหรือระบบรับเรื่องติดต่อโดยตรงจากหน้านี้ คุณสามารถสำรวจหน้าชุมชนและติดตามผู้มีส่วนร่วมเพื่อดูข้อมูลเพิ่มเติม',
         ],
       },
     ],
+    externalAction: { label: 'ไปที่เพจ Facebook', href: socialLinks.facebook },
     action: { label: 'ไปที่หน้าชุมชน', href: '/community/forum' },
   },
 };
@@ -129,6 +137,18 @@ export default function AboutSectionPage() {
             ))}
           </section>
         ))}
+
+        {page.externalAction && (
+          <a
+            href={page.externalAction.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="about-page__back"
+          >
+            {page.externalAction.label}
+            <ArrowRight size={16} />
+          </a>
+        )}
 
         {page.action && (
           <Link to={page.action.href} className="about-page__back">

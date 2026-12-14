@@ -72,6 +72,38 @@ npm run dev                 # http://localhost:3000
    ```
 8. **Settings → Networking → Generate Domain** เพื่อเปิดเว็บ
 
+## ดึงโพสต์จากเพจ Facebook มาเป็นบทความ
+
+ในหน้าทีมงาน (`/add-news`) กดปุ่ม **"ดึงโพสต์จาก Facebook"** ระบบจะดึงโพสต์ล่าสุด 25 โพสต์ผ่าน Graph API แล้ว:
+
+- สร้างเป็นบทความหมวด **ข่าว** — บรรทัดแรกของโพสต์เป็นหัวข้อ, ข้อความทั้งหมดเป็นเนื้อหา, แฮชแท็กเป็น tags
+- ดาวน์โหลดรูปของโพสต์มาเก็บใน MinIO (`facebook/`) เพราะลิงก์รูปของ Facebook หมดอายุ
+- **ข้ามโพสต์ที่เคยดึงแล้ว** (ไม่สร้างซ้ำ และไม่ทับบทความที่ทีมงานแก้ไขหมวด/หัวข้อไปแล้ว)
+- โพสต์ที่ไม่มีทั้งข้อความและรูป (เช่น แชร์อย่างเดียว) จะถูกข้าม
+
+### ขอ Page Access Token (ทำครั้งเดียว)
+
+1. เข้า <https://developers.facebook.com/apps> → **Create app** → เลือกแบบ **Other** → **Business** (ไม่ต้องส่งรีวิว เพราะใช้กับเพจของตัวเอง)
+2. เปิด <https://developers.facebook.com/tools/explorer>
+   - **Meta App** เลือกแอปที่สร้าง
+   - **User or Page** เลือก **Get Page Access Token** แล้วติ๊กเพจ GameOut
+   - **Permissions** เพิ่ม `pages_show_list` และ `pages_read_engagement` → **Generate Access Token**
+3. token จากข้อ 2 อยู่ได้ ~1 ชั่วโมง ทำให้เป็นแบบไม่หมดอายุ:
+   - เปิด <https://developers.facebook.com/tools/debug/accesstoken> วาง token → **Extend Access Token** (ได้ user token อายุ ~60 วัน)
+   - กลับไป Graph API Explorer ใส่ user token ตัวใหม่ แล้วเรียก `me/accounts` → ค่า `access_token` ของเพจ GameOut คือ **Page Access Token แบบไม่หมดอายุ**
+4. ใส่ใน `.env` และใน Variables ของเว็บบน Railway:
+   ```
+   FACEBOOK_PAGE_ID=61596543661312
+   FACEBOOK_PAGE_ACCESS_TOKEN=<token จากข้อ 3>
+   ```
+
+> token นี้มีสิทธิ์ต่อเพจ — อย่าใส่ในโค้ดหรือส่งให้คนอื่น ถ้าเปลี่ยนรหัสผ่าน Facebook หรือถอดสิทธิ์แอป token จะใช้ไม่ได้ ต้องทำข้อ 2–3 ใหม่
+
+### ดึงอัตโนมัติ (ไม่บังคับ)
+
+สร้าง service ใหม่บน Railway จาก repo เดียวกัน → Settings → **Cron Schedule** เช่น `0 * * * *` (ทุกชั่วโมง), Start Command `npm run fb:sync`
+และตั้ง Variables ทั้งที่ service นี้และ service เว็บ: `CRON_SECRET` (ค่าเดียวกัน) และ `SITE_URL` (โดเมนของเว็บ)
+
 ## คำสั่งที่ใช้บ่อย
 
 | คำสั่ง | ทำอะไร |

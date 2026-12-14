@@ -5,6 +5,7 @@ import { latestNews as initialLatestNews, featuredNews as initialFeaturedNews } 
 import {
   isDbConfigured,
   fetchArticles,
+  syncFacebookPosts,
   seedInitialArticlesForStaff,
   upsertArticle,
   deleteArticleById,
@@ -309,6 +310,17 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
   };
 
   // รีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้น
+  // ดึงโพสต์ใหม่จากเพจ Facebook แล้วโหลดรายการบทความ/ประวัติใหม่
+  const importFacebookPosts = useCallback(async () => {
+    const result = await syncFacebookPosts();
+    if (result.imported?.length) {
+      const [fresh, logs] = await Promise.all([fetchArticles(), fetchActivityLogs(100)]);
+      if (Array.isArray(fresh)) setArticles(fresh);
+      if (Array.isArray(logs)) setActivityLogs(logs);
+    }
+    return result;
+  }, []);
+
   const resetToDefault = () => {
     setArticles(initialLatestNews);
       };
@@ -326,6 +338,7 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
         deleteArticle,
         getArticleById,
         resetToDefault,
+        importFacebookPosts,
       }}
     >
       {children}

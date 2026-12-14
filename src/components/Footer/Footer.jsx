@@ -2,6 +2,7 @@
 
 import { Link } from '@/lib/router';
 import { Gamepad2, Heart, ArrowUp } from 'lucide-react';
+import { socialLinks } from '../../data/siteConfig';
 import './Footer.css';
 
 // Custom Social SVG Icons
@@ -60,7 +61,13 @@ export default function Footer() {
              
             </p>
             <div className="footer__social">
-              <a href="#" className="footer__social-link" aria-label="Facebook">
+              <a
+                href={socialLinks.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer__social-link"
+                aria-label="Facebook"
+              >
                 <Icons.Facebook />
               </a>
               {/* <a href="#" className="footer__social-link" aria-label="Twitter">

@@ -37,10 +37,15 @@ export const articles = pgTable(
     lastEditedDisplay: text('last_edited_display'),
     lastEditedBy: text('last_edited_by'),
     editHistory: jsonb('edit_history').notNull().default([]),
+    // แหล่งที่มาของบทความที่ดึงจากภายนอก (เช่น โพสต์เพจ Facebook) — null = ทีมงานเขียนเอง
+    sourceType: text('source_type'),
+    sourceId: text('source_id'),
+    sourceUrl: text('source_url'),
   },
   (t) => [
     index('idx_articles_created_at').on(t.createdAt.desc()),
     index('idx_articles_category').on(t.category),
+    uniqueIndex('articles_source_unique').on(t.sourceType, t.sourceId),
   ]
 );
 

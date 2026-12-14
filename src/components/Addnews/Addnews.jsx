@@ -31,7 +31,8 @@ import {
   AlertCircle,
   FileCheck2,
   Filter,
-  Database
+  Database,
+  RefreshCw
 } from 'lucide-react';
 import { useNews } from '../../context/NewsContext';
 import {
@@ -126,6 +127,7 @@ export default function Addnews() {
     activityLogs,
     dbStatus,
     uploadArticleImage,
+    importFacebookPosts,
     addArticle,
     updateArticle,
     deleteArticle,
@@ -277,6 +279,25 @@ export default function Addnews() {
       setLoginError(err?.message || 'เข้าสู่ระบบไม่สำเร็จ');
     } finally {
       setIsLoggingIn(false);
+    }
+  };
+
+  // ดึงโพสต์ใหม่จากเพจ Facebook มาเป็นบทความ
+  const [isSyncingFacebook, setIsSyncingFacebook] = useState(false);
+  const handleFacebookSync = async () => {
+    setIsSyncingFacebook(true);
+    try {
+      const result = await importFacebookPosts();
+      const count = result.imported?.length || 0;
+      alert(
+        count > 0
+          ? `ดึงโพสต์ใหม่จาก Facebook ${count} รายการแล้ว (ข้ามโพสต์ที่เคยดึง ${result.skipped} รายการ)`
+          : 'ไม่มีโพสต์ใหม่บนเพจ Facebook'
+      );
+    } catch (err) {
+      alert(err?.message || 'ดึงโพสต์จาก Facebook ไม่สำเร็จ');
+    } finally {
+      setIsSyncingFacebook(false);
     }
   };
 
@@ -666,6 +687,17 @@ export default function Addnews() {
                 <span>{showPreview ? 'ปิดพรีวิว' : 'ดูตัวอย่างสด'}</span>
               </button>
             )}
+
+            <button
+              type="button"
+              className="addnews-preview-toggle"
+              onClick={handleFacebookSync}
+              disabled={isSyncingFacebook}
+              title="ดึงโพสต์ใหม่จากเพจ Facebook มาเป็นบทความ"
+            >
+              <RefreshCw size={18} />
+              <span>{isSyncingFacebook ? 'กำลังดึงโพสต์...' : 'ดึงโพสต์จาก Facebook'}</span>
+            </button>
 
             <button
               type="button"

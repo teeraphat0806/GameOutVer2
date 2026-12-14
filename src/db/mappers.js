@@ -25,6 +25,7 @@ export function rowToArticle(row) {
     lastEditedDisplay: row.lastEditedDisplay || null,
     lastEditedBy: row.lastEditedBy || null,
     editHistory: Array.isArray(row.editHistory) ? row.editHistory : [],
+    ...(row.sourceUrl ? { sourceType: row.sourceType, sourceUrl: row.sourceUrl } : {}),
   };
 }
 
