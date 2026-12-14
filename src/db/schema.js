@@ -1,0 +1,79 @@
+import {
+  bigint,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+
+// ตารางบทความ — โครงสร้างเดียวกับ supabase/schema.sql ของโปรเจคต้นแบบ
+export const articles = pgTable(
+  'articles',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey(),
+    title: text('title').notNull(),
+    category: text('category').notNull().default('news'),
+    excerpt: text('excerpt').notNull().default(''),
+    content: text('content').notNull().default(''),
+    guideSections: jsonb('guide_sections').notNull().default([]),
+    imageUrl: text('image_url').notNull().default(''),
+    author: text('author').notNull().default('GamePulse Staff'),
+    publishedDate: text('published_date').notNull().default(''),
+    readTime: text('read_time').notNull().default('5 นาที'),
+    tags: text('tags').array().notNull().default([]),
+    views: integer('views').notNull().default(0),
+    comments: integer('comments').notNull().default(0),
+    score: numeric('score', { precision: 3, scale: 1, mode: 'number' }),
+    verdict: text('verdict'),
+    pros: text('pros').array().notNull().default([]),
+    cons: text('cons').array().notNull().default([]),
+    createdBy: text('created_by').notNull().default('admin'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    lastEditedAt: timestamp('last_edited_at', { withTimezone: true }),
+    lastEditedDisplay: text('last_edited_display'),
+    lastEditedBy: text('last_edited_by'),
+    editHistory: jsonb('edit_history').notNull().default([]),
+  },
+  (t) => [
+    index('idx_articles_created_at').on(t.createdAt.desc()),
+    index('idx_articles_category').on(t.category),
+  ]
+);
+
+// ตาราง Log ประวัติการทำงาน (Audit / Activity Logs)
+export const activityLogs = pgTable(
+  'activity_logs',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    articleId: bigint('article_id', { mode: 'number' }),
+    action: text('action', { enum: ['create', 'update', 'delete', 'upload_image'] }).notNull(),
+    actor: text('actor').notNull().default('admin'),
+    articleTitle: text('article_title').notNull().default(''),
+    summary: text('summary').notNull().default(''),
+    previousText: text('previous_text'),
+    newText: text('new_text'),
+    metadata: jsonb('metadata').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('idx_activity_logs_created_at').on(t.createdAt.desc()),
+    index('idx_activity_logs_article_id').on(t.articleId),
+  ]
+);
+
+// บัญชีทีมงาน (แทน Supabase Auth + app_metadata.role)
+export const users = pgTable(
+  'users',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    email: text('email').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    role: text('role', { enum: ['admin', 'editor', 'staff'] }).notNull().default('staff'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('users_email_unique').on(t.email)]
+);
