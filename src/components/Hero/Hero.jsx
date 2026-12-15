@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { Link } from '@/lib/router';
-import { ChevronLeft, ChevronRight, Clock, Eye, Play } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, Play } from 'lucide-react';
 import { formatReadTime } from '@/lib/readTime';
+import { thaiRelativeDay } from '@/lib/thaiDay';
 import { useNews } from '@/context/NewsContext';
 import { categories } from '@/data/mockData';
 import './Hero.css';
@@ -58,12 +59,13 @@ export default function Hero() {
             <p className="hero__excerpt">{article.excerpt}</p>
             <div className="hero__meta">
               <span className="hero__meta-item">
-                <Clock size={14} />
-                {formatReadTime(article.readTime)}
+                <CalendarDays size={14} />
+                {/* วันที่สัมพัทธ์ขึ้นกับเวลาเครื่องผู้อ่าน อาจต่างจากตอน render ฝั่งเซิร์ฟเวอร์ได้ */}
+                <span suppressHydrationWarning>ลงข่าว {thaiRelativeDay(article.createdAt || article.date)}</span>
               </span>
               <span className="hero__meta-item">
-                <Eye size={14} />
-                {Number(article.views || 0).toLocaleString()} views
+                <Clock size={14} />
+                อ่าน {formatReadTime(article.readTime)}
               </span>
             </div>
             <div className="hero__actions">
