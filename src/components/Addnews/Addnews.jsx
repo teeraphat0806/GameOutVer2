@@ -42,6 +42,7 @@ import {
   subscribeAuthChanges,
 } from '../../services/apiDb';
 import ReviewScore from '../ReviewScore/ReviewScore';
+import { parseSocialPost } from '../../lib/parseSocialPost';
 import './Addnews.css';
 
 // รูปภาพเกมตัวอย่างที่เตรียมไว้ให้ทีมงานเลือกใช้แบบรวดเร็ว
@@ -280,6 +281,29 @@ export default function Addnews() {
     } finally {
       setIsLoggingIn(false);
     }
+  };
+
+  // วางข้อความโพสต์ Facebook แล้วกรอกฟอร์มให้อัตโนมัติ
+  const [socialPostText, setSocialPostText] = useState('');
+  const [socialSourceUrl, setSocialSourceUrl] = useState('');
+  const handleFillFromSocialPost = () => {
+    const parsed = parseSocialPost(socialPostText, { maxTags: 3, sourceUrl: socialSourceUrl });
+    if (!parsed.title) {
+      alert('ไม่พบข้อความในโพสต์');
+      return;
+    }
+    setTitle(parsed.title);
+    setExcerpt(parsed.excerpt);
+    if (category === 'guides') {
+      setGuideSections([{ content: parsed.content, image: '' }]);
+    } else {
+      setContent(parsed.content);
+    }
+    setTagsInput(parsed.tags.map((t) => `#${t}`).join(', '));
+    setReadTime(String(parsed.readTime));
+    setSocialPostText('');
+    setSocialSourceUrl('');
+    document.getElementById('addnews-cover-upload')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
   // ดึงโพสต์ใหม่จากเพจ Facebook มาเป็นบทความ
@@ -1089,6 +1113,49 @@ export default function Addnews() {
           <div className={`addnews-grid ${showPreview ? 'addnews-grid--with-preview' : ''}`}>
             {/* คอลัมน์ฟอร์ม */}
             <form onSubmit={handleSubmit} className="addnews-form">
+              {/* กล่องวางโพสต์ Facebook — กรอกฟอร์มให้อัตโนมัติ */}
+              {activeTab === 'news' && (
+                <div className="addnews-card">
+                  <div className="addnews-card__title">
+                    <Sparkles size={18} />
+                    <span>วางโพสต์ Facebook (กรอกฟอร์มให้อัตโนมัติ)</span>
+                  </div>
+
+                  <div className="addnews-field">
+                    <label>ข้อความโพสต์</label>
+                    <textarea
+                      rows="5"
+                      value={socialPostText}
+                      onChange={(e) => setSocialPostText(e.target.value)}
+                      placeholder="คัดลอกข้อความโพสต์ทั้งหมดจาก Facebook แล้ววางที่นี่ (รวมแฮชแท็กท้ายโพสต์ได้เลย)"
+                    />
+                  </div>
+
+                  <div className="addnews-field">
+                    <label>ลิงก์แหล่งข้อมูล (ไม่บังคับ)</label>
+                    <input
+                      type="text"
+                      value={socialSourceUrl}
+                      onChange={(e) => setSocialSourceUrl(e.target.value)}
+                      placeholder="https://x.com/..."
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    className="addnews-btn addnews-btn--secondary"
+                    onClick={handleFillFromSocialPost}
+                    disabled={!socialPostText.trim()}
+                  >
+                    <Sparkles size={16} />
+                    <span>กรอกหัวข้อ เนื้อหา และแท็กจากโพสต์</span>
+                  </button>
+                  <small className="addnews-tags-hint">
+                    เสร็จแล้วอัปโหลดรูป 1 รูปที่ช่อง &quot;เลือกรูปภาพจากเครื่อง&quot; ด้านล่าง ตรวจหัวข้อ แล้วกดเผยแพร่
+                  </small>
+                </div>
+              )}
+
               {/* กล่องเลือกรูปเกมด่วน (Quick Preset Images) */}
               <div className="addnews-card">
                 <div className="addnews-card__title">
