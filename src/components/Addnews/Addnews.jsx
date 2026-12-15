@@ -139,7 +139,9 @@ export default function Addnews() {
     addArticle,
     updateArticle,
     deleteArticle,
+    featured,
   } = useNews();
+  const featuredCount = featured.length;
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   // สถานะการเข้าสู่ระบบของทีมงาน (ตรวจสอบผ่าน Auth.js Session — ไม่เก็บรหัสผ่านในเบราว์เซอร์)
@@ -165,6 +167,8 @@ export default function Addnews() {
   const [excerpt, setExcerpt] = useState('');
   const [image, setImage] = useState(PRESET_IMAGES[0].url);
   const [author, setAuthor] = useState('GamePulse Staff');
+  // ข่าวเด่น: แสดงในสไลด์ใหญ่หน้าแรก
+  const [isFeatured, setIsFeatured] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -447,6 +451,7 @@ export default function Addnews() {
     setAuthor(art.author || `ทีมงาน: ${currentStaff.username}`);
     setReadTime(art.readTime ? String(art.readTime).replace(/[^0-9]/g, '') : '5');
     setTagsInput(formatTagsInput(art.tags));
+    setIsFeatured(Boolean(art.featured));
     setContent(art.content || '');
     setWriteMode(art.contentFormat === 'html' ? 'editor' : 'facebook');
     setEditorKey((k) => k + 1);
@@ -524,6 +529,7 @@ export default function Addnews() {
       contentFormat: isEditorMode ? 'html' : 'text',
       guideSections: isGuide ? completedGuideSections : [],
       createdBy: currentStaff?.username || 'admin',
+      featured: isFeatured,
     };
 
     if (activeTab === 'reviews') {
@@ -567,6 +573,7 @@ export default function Addnews() {
     setEditorKey((k) => k + 1);
     setGuideSections([{ content: '', image: '' }]);
     setTagsInput('');
+    setIsFeatured(false);
     setVerdict('');
     setEditReason('');
     setSuccessInfo(null);
@@ -989,6 +996,7 @@ export default function Addnews() {
                       <span className="addnews-history-item__badge">
                         {art.category === 'reviews' ? '⭐ รีวิว' : '📰 ข่าว'}
                       </span>
+                      {art.featured && <span className="addnews-history-item__featured">🔥 ข่าวเด่น</span>}
                       {art.score && (
                         <span className="addnews-history-item__score">{art.score}</span>
                       )}
@@ -1501,6 +1509,26 @@ export default function Addnews() {
                     <small className="addnews-tags-hint">พิมพ์ # นำหน้าแต่ละแท็ก และคั่นด้วยจุลภาค ,</small>
                   </div>
                 </div>
+
+                {/* ข่าวเด่น: สไลด์ใหญ่หน้าแรก */}
+                <label className={`addnews-featured ${isFeatured ? 'addnews-featured--on' : ''}`}>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={isFeatured}
+                    onChange={(e) => setIsFeatured(e.target.checked)}
+                  />
+                  <span className="addnews-featured__switch" aria-hidden="true" />
+                  <span className="addnews-featured__text">
+                    <strong>
+                      <Award size={15} /> ตั้งเป็นข่าวเด่น
+                    </strong>
+                    <small>
+                      แสดงในสไลด์ใหญ่ด้านบนหน้าแรก (สูงสุด 5 ข่าว เรียงจากใหม่สุด)
+                      {featuredCount > 0 && ` · ตอนนี้มีข่าวเด่น ${featuredCount} ข่าว`}
+                    </small>
+                  </span>
+                </label>
 
                 {/* ฟิลด์ระบุเหตุผลการแก้ไข (แสดงเฉพาะตอนอยู่ในโหมดแก้ไข) */}
                 {editingArticleId && (

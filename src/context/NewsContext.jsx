@@ -1,12 +1,10 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { latestNews as initialLatestNews, featuredNews as initialFeaturedNews } from '../data/mockData';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import {
   isDbConfigured,
   fetchArticles,
   syncFacebookPosts,
-  seedInitialArticlesForStaff,
   upsertArticle,
   deleteArticleById,
   fetchActivityLogs,
@@ -24,21 +22,13 @@ const plainContent = (article) =>
 
 const NewsContext = createContext();
 
-const getDefaultArticles = () =>
-  initialLatestNews.map((item) => ({
-    ...item,
-    editHistory: item.editHistory || [],
-    createdBy: item.createdBy || 'admin',
-  }));
-
 // initialArticles มาจาก Postgres ฝั่งเซิร์ฟเวอร์ (app/layout.jsx) เพื่อให้หน้าแรก render พร้อมข้อมูลจริง
-// ถ้าฐานข้อมูลยังว่างหรือเชื่อมต่อไม่ได้ จะใช้ข้อมูลตัวอย่างจาก mockData เหมือนเดิม
+// ถ้าเชื่อมต่อฐานข้อมูลไม่ได้ จะแสดงเป็นรายการว่าง (ไม่มีข่าวตัวอย่างแล้ว)
 export function NewsProvider({ children, initialArticles = null, initialDbError = null }) {
-  const [articles, setArticles] = useState(() =>
-    Array.isArray(initialArticles) && initialArticles.length > 0 ? initialArticles : getDefaultArticles()
-  );
+  const [articles, setArticles] = useState(() => (Array.isArray(initialArticles) ? initialArticles : []));
   const [activityLogs, setActivityLogs] = useState([]);
-  const [featured] = useState(initialFeaturedNews);
+  // ข่าวเด่น (สไลด์หน้าแรก) = บทความที่ทีมงานติ๊ก "ข่าวเด่น" เรียงใหม่สุดก่อน
+  const featured = useMemo(() => articles.filter((a) => a.featured), [articles]);
   const [dbStatus, setDbStatus] = useState({
     configured: isDbConfigured,
     connected: Array.isArray(initialArticles),
@@ -54,21 +44,9 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
 
     const loadStaffData = async () => {
       try {
-        const seedSource = initialLatestNews.map((item) => ({
-          ...item,
-          editHistory: item.editHistory || [],
-          createdBy: item.createdBy || 'admin',
-        }));
-
-        const [seeded, remoteLogs] = await Promise.all([
-          seedInitialArticlesForStaff(seedSource),
-          fetchActivityLogs(100),
-        ]);
+        const remoteLogs = await fetchActivityLogs(100);
 
         if (cancelled) return;
-        if (Array.isArray(seeded) && seeded.length > 0) {
-          setArticles(seeded);
-        }
         if (Array.isArray(remoteLogs)) {
           setActivityLogs(remoteLogs);
         }
@@ -85,7 +63,7 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
         ]);
 
         if (cancelled) return;
-        if (Array.isArray(remoteArticles) && remoteArticles.length > 0) {
+        if (Array.isArray(remoteArticles)) {
           setArticles(remoteArticles);
         }
         if (staffSession) {
@@ -104,7 +82,7 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
           configured: true,
           connected: false,
           syncing: false,
-          error: err?.message || 'เชื่อมต่อฐานข้อมูลไม่สำเร็จ (กำลังใช้ข้อมูลตัวอย่างชั่วคราว)',
+          error: err?.message || 'เชื่อมต่อฐานข้อมูลไม่สำเร็จ',
         });
       }
     })();
@@ -311,12 +289,9 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
   // ค้นหาบทความตาม ID
   const getArticleById = (id) => {
     const numId = parseInt(id, 10);
-    const foundFeatured = featured.find((item) => item.id === numId);
-    if (foundFeatured) return foundFeatured;
     return articles.find((item) => item.id === numId);
   };
 
-  // รีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้น
   // ดึงโพสต์ใหม่จากเพจ Facebook แล้วโหลดรายการบทความ/ประวัติใหม่
   const importFacebookPosts = useCallback(async () => {
     const result = await syncFacebookPosts();
@@ -327,10 +302,6 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
     }
     return result;
   }, []);
-
-  const resetToDefault = () => {
-    setArticles(initialLatestNews);
-      };
 
   return (
     <NewsContext.Provider
@@ -344,7 +315,6 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
         updateArticle,
         deleteArticle,
         getArticleById,
-        resetToDefault,
         importFacebookPosts,
       }}
     >

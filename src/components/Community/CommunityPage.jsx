@@ -52,12 +52,12 @@ export default function CommunityPage() {
   const { section } = useParams();
   const page = communityPages[section];
   const isOverview = !section;
-  const { articles, featured } = useNews();
+  const { articles } = useNews();
   const PageIcon = page?.icon || UsersRound;
 
   const contributors = useMemo(() => {
     const authorCounts = new Map();
-    [...featured, ...articles].forEach((article) => {
+    articles.forEach((article) => {
       const author = (article.author || 'ทีมงาน GameOut').trim();
       authorCounts.set(author, (authorCounts.get(author) || 0) + 1);
     });
@@ -65,7 +65,7 @@ export default function CommunityPage() {
     return [...authorCounts.entries()]
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-  }, [articles, featured]);
+  }, [articles]);
 
   if (!page && !isOverview) {
     return (

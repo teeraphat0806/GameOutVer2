@@ -1,31 +1,39 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from '@/lib/router';
-import { ChevronLeft, ChevronRight, Clock, Eye, MessageCircle, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, Eye, Play } from 'lucide-react';
 import { formatReadTime } from '@/lib/readTime';
-import { featuredNews } from '../../data/mockData';
+import { useNews } from '@/context/NewsContext';
+import { categories } from '@/data/mockData';
 import './Hero.css';
 
+const MAX_SLIDES = 5;
+const categoryLabel = (id) => {
+  const c = categories.find((cat) => cat.id === id);
+  return c ? `${c.icon} ${c.name}` : id;
+};
+
 export default function Hero() {
-  const [currentSlide, setCurrentSlide] = useState(0);
+  const { articles, featured } = useNews();
+  // ข่าวเด่นที่ทีมงานเลือก (ใหม่สุดก่อน) ถ้ายังไม่มีเลย ใช้ข่าวล่าสุดแทน
+  const featuredNews = (featured.length ? featured : articles).slice(0, MAX_SLIDES);
+  const slideCount = featuredNews.length;
+  const [slideIndex, setCurrentSlide] = useState(0);
+  const currentSlide = slideCount ? slideIndex % slideCount : 0;
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
 
-  const nextSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev + 1) % featuredNews.length);
-  }, []);
-
-  const prevSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev - 1 + featuredNews.length) % featuredNews.length);
-  }, []);
+  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % Math.max(1, slideCount));
+  const prevSlide = () => setCurrentSlide((prev) => (prev - 1 + slideCount) % Math.max(1, slideCount));
 
   useEffect(() => {
-    if (!isAutoPlaying) return;
-    const interval = setInterval(nextSlide, 5000);
+    if (!isAutoPlaying || slideCount < 2) return;
+    const interval = setInterval(() => setCurrentSlide((prev) => (prev + 1) % slideCount), 5000);
     return () => clearInterval(interval);
-  }, [isAutoPlaying, nextSlide]);
+  }, [isAutoPlaying, slideCount]);
 
   const article = featuredNews[currentSlide];
+  if (!article) return null;
 
   return (
     <section className="hero">
@@ -45,7 +53,7 @@ export default function Hero() {
         {/* Content */}
         <div className="hero__content">
           <div className="hero__content-inner">
-            <span className="hero__category">{article.category === 'news' ? '📰 ข่าว' : article.category}</span>
+            <span className="hero__category">{categoryLabel(article.category)}</span>
             <h1 className="hero__title">{article.title}</h1>
             <p className="hero__excerpt">{article.excerpt}</p>
             <div className="hero__meta">
@@ -55,11 +63,7 @@ export default function Hero() {
               </span>
               <span className="hero__meta-item">
                 <Eye size={14} />
-                {article.views.toLocaleString()} views
-              </span>
-              <span className="hero__meta-item">
-                <MessageCircle size={14} />
-                {article.comments} comments
+                {Number(article.views || 0).toLocaleString()} views
               </span>
             </div>
             <div className="hero__actions">

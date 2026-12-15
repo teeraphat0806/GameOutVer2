@@ -28,6 +28,7 @@ export function rowToArticle(row) {
     lastEditedDisplay: row.lastEditedDisplay || null,
     lastEditedBy: row.lastEditedBy || null,
     editHistory: Array.isArray(row.editHistory) ? row.editHistory : [],
+    featured: Boolean(row.featured),
     ...(row.sourceUrl ? { sourceType: row.sourceType, sourceUrl: row.sourceUrl } : {}),
   };
 }
@@ -67,6 +68,7 @@ export function articleToRow(article) {
     lastEditedDisplay: article.lastEditedDisplay || null,
     lastEditedBy: article.lastEditedBy || null,
     editHistory: Array.isArray(article.editHistory) ? article.editHistory : [],
+    featured: Boolean(article.featured),
   };
 }
 

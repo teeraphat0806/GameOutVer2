@@ -25,7 +25,7 @@ async function loadArticles() {
     return { articles: rows.map(rowToArticle), error: null };
   } catch (err) {
     console.error('โหลดบทความจาก Postgres ไม่สำเร็จ:', err?.message);
-    return { articles: null, error: 'เชื่อมต่อฐานข้อมูลไม่สำเร็จ (กำลังใช้ข้อมูลตัวอย่างชั่วคราว)' };
+    return { articles: null, error: 'เชื่อมต่อฐานข้อมูลไม่สำเร็จ' };
   }
 }
 

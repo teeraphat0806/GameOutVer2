@@ -1,5 +1,6 @@
 import {
   bigint,
+  boolean,
   date,
   primaryKey,
   index,
@@ -41,6 +42,8 @@ export const articles = pgTable(
     lastEditedDisplay: text('last_edited_display'),
     lastEditedBy: text('last_edited_by'),
     editHistory: jsonb('edit_history').notNull().default([]),
+    // ข่าวเด่น: แสดงในสไลด์ใหญ่หน้าแรก
+    featured: boolean('featured').notNull().default(false),
     // แหล่งที่มาของบทความที่ดึงจากภายนอก (เช่น โพสต์เพจ Facebook) — null = ทีมงานเขียนเอง
     sourceType: text('source_type'),
     sourceId: text('source_id'),

@@ -46,7 +46,6 @@ npm install
 cp .env.example .env        # ใส่ DATABASE_URL (ใช้ DATABASE_PUBLIC_URL ของ Railway) และ AUTH_SECRET
 npx auth secret             # สร้าง AUTH_SECRET ให้อัตโนมัติ
 npm run db:migrate          # สร้างตาราง
-npm run db:seed             # (ไม่บังคับ) ใส่บทความตัวอย่างจาก mockData
 npm run staff:create -- you@example.com "รหัสผ่านยาวๆ" admin
 npm run dev                 # http://localhost:3000
 ```
@@ -117,4 +116,4 @@ npm run dev                 # http://localhost:3000
 
 - รูปที่อัปโหลดเก็บใน Bucket แบบ private และเสิร์ฟผ่าน `/api/images/<folder>/<file>` (cache 1 ปี)
 - `actor` ใน activity log ถูกกำหนดจาก session ฝั่งเซิร์ฟเวอร์ ไม่เชื่อค่าที่ client ส่งมา
-- ถ้าตาราง `articles` ว่าง เว็บจะแสดงข้อมูลตัวอย่างจาก `mockData.js` และจะ seed ให้อัตโนมัติเมื่อทีมงานล็อกอินครั้งแรก (เหมือนพฤติกรรมเดิม)
+- ไม่มีข่าวตัวอย่างแล้ว: ถ้าตาราง `articles` ว่าง หน้าแรกจะว่างจนกว่าทีมงานจะลงข่าว

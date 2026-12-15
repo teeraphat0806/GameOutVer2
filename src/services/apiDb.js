@@ -79,12 +79,6 @@ export async function fetchArticles() {
   return articles;
 }
 
-export async function seedInitialArticlesForStaff(seedArticles = []) {
-  if (seedArticles.length === 0) return [];
-  const { articles } = await postJson('/api/articles/seed', { articles: seedArticles });
-  return articles;
-}
-
 export async function upsertArticle(article) {
   const { article: saved } = await postJson('/api/articles', { article });
   return saved || article;

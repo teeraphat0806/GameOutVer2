@@ -43,6 +43,13 @@
       "when": 1797324154676,
       "tag": "0005_trending_topics",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797325921881,
+      "tag": "0006_article_featured",
+      "breakpoints": true
     }
   ]
 }

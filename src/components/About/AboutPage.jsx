@@ -39,8 +39,8 @@ const aboutSections = [
 ];
 
 export default function AboutPage() {
-  const { articles, featured } = useNews();
-  const articleCount = articles.length + featured.length;
+  const { articles } = useNews();
+  const articleCount = articles.length;
 
   return (
     <main className="about-page">

@@ -14,7 +14,7 @@ export default function ArticlePage() {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { getArticleById, articles, featured } = useNews();
+  const { getArticleById, articles } = useNews();
   const article = getArticleById(id);
 
   // คำนวณหน้าที่ควรถอยกลับไป: ถ้ามี state.from ใช้ตามนั้น หากไม่มีให้ถอยไปที่หมวดหมู่ของบทความนั้น เช่น /news
@@ -60,7 +60,7 @@ export default function ArticlePage() {
     );
   }
 
-  const allArticles = [...featured, ...articles];
+  const allArticles = articles;
   const relatedArticles = allArticles
     .filter((a) => a.id !== article.id && a.category === article.category)
     .slice(0, 3);
