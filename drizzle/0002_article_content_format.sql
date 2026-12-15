@@ -1,0 +1,1 @@
+ALTER TABLE "articles" ADD COLUMN "content_format" text DEFAULT 'text' NOT NULL;

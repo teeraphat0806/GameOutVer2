@@ -2,6 +2,8 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from '@/lib/router';
+import RichEditor from '../RichEditor/RichEditor';
+import { textToHtml, htmlToText, isHtmlEmpty } from '@/lib/contentFormat';
 import {
   Lock,
   User,
@@ -16,6 +18,7 @@ import {
   Eye,
   CheckCircle,
   Sparkles,
+  PenLine,
   ArrowRight,
   ShieldCheck,
   LogOut,
@@ -187,6 +190,30 @@ export default function Addnews() {
   const [readTime, setReadTime] = useState('5');
   const [tagsInput, setTagsInput] = useState('');
   const [content, setContent] = useState('');
+  // โหมดเขียนข่าว: 'facebook' = วางโพสต์/ข้อความธรรมดา, 'editor' = ตัวเขียนแบบ Medium
+  const [writeMode, setWriteMode] = useState('facebook');
+  const [editorKey, setEditorKey] = useState(0);
+  const isEditorMode = writeMode === 'editor';
+
+  const switchWriteMode = (nextMode) => {
+    if (nextMode === writeMode) return;
+    if (nextMode === 'editor') {
+      // ยกข้อความเดิม (รวมส่วนของไกด์) ไปเป็นย่อหน้าในตัวเขียน
+      const plain = category === 'guides'
+        ? guideSections.map((section) => section.content).filter(Boolean).join('\n\n')
+        : content;
+      setContent(textToHtml(plain));
+    } else {
+      if (!isHtmlEmpty(content) && !window.confirm('เปลี่ยนเป็นโหมดข้อความธรรมดา รูปในเนื้อหาและการจัดรูปแบบจะหายไป ต้องการเปลี่ยนไหม?')) {
+        return;
+      }
+      const plain = htmlToText(content);
+      setContent(plain);
+      if (category === 'guides') setGuideSections([{ content: plain, image: '' }]);
+    }
+    setEditorKey((k) => k + 1);
+    setWriteMode(nextMode);
+  };
   const [guideSections, setGuideSections] = useState([{ content: '', image: '' }]);
 
   // ฟิลด์เฉพาะหมวดรีวิวเกม
@@ -417,6 +444,8 @@ export default function Addnews() {
     setReadTime(art.readTime ? String(art.readTime).replace(/[^0-9]/g, '') : '5');
     setTagsInput(formatTagsInput(art.tags));
     setContent(art.content || '');
+    setWriteMode(art.contentFormat === 'html' ? 'editor' : 'facebook');
+    setEditorKey((k) => k + 1);
     setGuideSections(
       art.guideSections?.length
         ? art.guideSections
@@ -458,13 +487,15 @@ export default function Addnews() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    const isGuide = activeTab === 'news' && category === 'guides';
+    const isGuide = !isEditorMode && activeTab === 'news' && category === 'guides';
     const completedGuideSections = guideSections
       .map((section) => ({ content: section.content.trim(), image: section.image }))
       .filter((section) => section.content || section.image);
     const hasContent = isGuide
       ? completedGuideSections.length > 0
-      : Boolean(content.trim());
+      : isEditorMode
+        ? !isHtmlEmpty(content)
+        : Boolean(content.trim());
 
     if (!title.trim() || !excerpt.trim() || !hasContent) {
       alert(
@@ -486,6 +517,7 @@ export default function Addnews() {
       readTime,
       tags,
       content: isGuide ? '' : content.trim(),
+      contentFormat: isEditorMode ? 'html' : 'text',
       guideSections: isGuide ? completedGuideSections : [],
       createdBy: currentStaff?.username || 'admin',
     };
@@ -528,6 +560,7 @@ export default function Addnews() {
     setTitle('');
     setExcerpt('');
     setContent('');
+    setEditorKey((k) => k + 1);
     setGuideSections([{ content: '', image: '' }]);
     setTagsInput('');
     setVerdict('');
@@ -1113,8 +1146,40 @@ export default function Addnews() {
           <div className={`addnews-grid ${showPreview ? 'addnews-grid--with-preview' : ''}`}>
             {/* คอลัมน์ฟอร์ม */}
             <form onSubmit={handleSubmit} className="addnews-form">
+              {/* เลือกโหมดการเขียน */}
+              <div className="addnews-mode" role="radiogroup" aria-label="เลือกวิธีเขียนข่าว">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!isEditorMode}
+                  className={`addnews-mode__option ${!isEditorMode ? 'addnews-mode__option--active' : ''}`}
+                  onClick={() => switchWriteMode('facebook')}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z" />
+                  </svg>
+                  <span className="addnews-mode__text">
+                    <strong>วางโพสต์ Facebook</strong>
+                    <small>คัดลอกโพสต์มาวาง ระบบกรอกให้อัตโนมัติ · รูปปก 1 รูป</small>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={isEditorMode}
+                  className={`addnews-mode__option ${isEditorMode ? 'addnews-mode__option--active' : ''}`}
+                  onClick={() => switchWriteMode('editor')}
+                >
+                  <PenLine size={20} />
+                  <span className="addnews-mode__text">
+                    <strong>เขียนเอง (Text editor)</strong>
+                    <small>จัดรูปแบบได้ แทรกรูปตรงไหนก็ได้ แบบ Medium</small>
+                  </span>
+                </button>
+              </div>
+
               {/* กล่องวางโพสต์ Facebook — กรอกฟอร์มให้อัตโนมัติ */}
-              {activeTab === 'news' && (
+              {activeTab === 'news' && !isEditorMode && (
                 <div className="addnews-card">
                   <div className="addnews-card__title">
                     <Sparkles size={18} />
@@ -1240,6 +1305,7 @@ export default function Addnews() {
                           const nextCategory = e.target.value;
                           if (
                             nextCategory === 'guides' &&
+                            !isEditorMode &&
                             content.trim() &&
                             guideSections.every((section) => !section.content.trim() && !section.image)
                           ) {
@@ -1283,7 +1349,19 @@ export default function Addnews() {
                   />
                 </div>
 
-                {activeTab === 'news' && category === 'guides' ? (
+                {isEditorMode ? (
+                  <div className="addnews-field">
+                    <label>
+                      เนื้อหาฉบับเต็ม <span className="required">*</span>
+                    </label>
+                    <RichEditor
+                      key={editorKey}
+                      value={content}
+                      onChange={setContent}
+                      placeholder="เริ่มเขียนเนื้อหาที่นี่… กด + ที่บรรทัดว่างเพื่อแทรกรูป"
+                    />
+                  </div>
+                ) : activeTab === 'news' && category === 'guides' ? (
                   <div className="addnews-field">
                     <label>
                       เนื้อหาและภาพประกอบไกด์ <span className="required">*</span>

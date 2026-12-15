@@ -1,3 +1,5 @@
+import { sanitizeArticleHtml } from '../lib/sanitizeHtml.js';
+
 // แปลงระหว่างแถวในฐานข้อมูล <-> object บทความที่ฝั่ง frontend ใช้ (รูปแบบเดียวกับของเดิม)
 
 export function rowToArticle(row) {
@@ -7,6 +9,7 @@ export function rowToArticle(row) {
     category: row.category || 'news',
     excerpt: row.excerpt || '',
     content: row.content || '',
+    contentFormat: row.contentFormat === 'html' ? 'html' : 'text',
     guideSections: Array.isArray(row.guideSections) ? row.guideSections : [],
     image: row.imageUrl || '',
     author: row.author || 'GamePulse Staff',
@@ -42,7 +45,10 @@ export function articleToRow(article) {
     title: String(article.title),
     category: String(article.category || 'news'),
     excerpt: String(article.excerpt || ''),
-    content: String(article.content || ''),
+    contentFormat: article.contentFormat === 'html' ? 'html' : 'text',
+    content: article.contentFormat === 'html'
+      ? sanitizeArticleHtml(String(article.content || ''))
+      : String(article.content || ''),
     guideSections: Array.isArray(article.guideSections) ? article.guideSections : [],
     imageUrl: String(article.image || ''),
     author: String(article.author || 'GamePulse Staff'),

@@ -4,8 +4,9 @@ import { Link, useSearchParams } from '@/lib/router';
 import Hero from '../components/Hero/Hero';
 import TrendingBar from '../components/TrendingBar/TrendingBar';
 import CategoryFilter from '../components/CategoryFilter/CategoryFilter';
-import NewsCard from '../components/NewsCard/NewsCard';
+import NewsFeed from '../components/NewsFeed/NewsFeed';
 import GameCard from '../components/GameCard/GameCard';
+import CardCarousel from '../components/CardCarousel/CardCarousel';
 import SteamCalendar from '../components/SteamCalendar/SteamCalendar';
 import Newsletter from '../components/Newsletter/Newsletter';
 import { upcomingGames } from '../data/mockData';
@@ -93,11 +94,11 @@ export default function HomePage() {
               </Link>
             </div>
 
-            <div className="home__upcoming-grid">
+            <CardCarousel label="เกม">
               {upcomingGames.map((game, index) => (
                 <GameCard key={game.id} game={game} index={index} />
               ))}
-            </div>
+            </CardCarousel>
           </section>
         )}
 
@@ -110,11 +111,9 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="home__news-grid" id="news-section">
+          <div id="news-section">
             {filteredNews.length > 0 ? (
-              filteredNews.map((article, index) => (
-                <NewsCard key={article.id} article={article} index={index} />
-              ))
+              <NewsFeed key={activeCategory} articles={filteredNews} />
             ) : (
               <div className="home__empty">
                 <Gamepad size={48} />

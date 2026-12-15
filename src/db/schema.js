@@ -19,6 +19,8 @@ export const articles = pgTable(
     category: text('category').notNull().default('news'),
     excerpt: text('excerpt').notNull().default(''),
     content: text('content').notNull().default(''),
+    // 'text' = ข้อความธรรมดาแบ่งย่อหน้าด้วยบรรทัดว่าง, 'html' = จากตัวเขียน rich text
+    contentFormat: text('content_format').notNull().default('text'),
     guideSections: jsonb('guide_sections').notNull().default([]),
     imageUrl: text('image_url').notNull().default(''),
     author: text('author').notNull().default('GamePulse Staff'),

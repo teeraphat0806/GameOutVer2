@@ -7,6 +7,7 @@ import ReviewScore from '../components/ReviewScore/ReviewScore';
 import NewsCard from '../components/NewsCard/NewsCard';
 import { useNews } from '../context/NewsContext';
 import './ArticlePage.css';
+import '../styles/article-rich.css';
 
 export default function ArticlePage() {
   const { id } = useParams();
@@ -173,6 +174,12 @@ export default function ArticlePage() {
                   </section>
                 ))}
               </div>
+            ) : article.contentFormat === 'html' && article.content?.trim() ? (
+              // HTML ผ่านการกรองด้วย sanitize-html ฝั่งเซิร์ฟเวอร์ตอนบันทึกแล้ว
+              <div
+                className="article-page__user-content article-rich"
+                dangerouslySetInnerHTML={{ __html: article.content }}
+              />
             ) : article.content?.trim() ? (
               <div className="article-page__user-content">
                 {article.content.trim().split(/\n\s*\n/).map((paragraph, idx) => (

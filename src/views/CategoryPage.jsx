@@ -16,7 +16,7 @@ const categoryConfig = {
   upcoming: {
     title: 'เกมเร็วๆ นี้',
     icon: Rocket,
-    desc: 'ปฏิทินวันวางจำหน่ายเกมจาก Steam เลือกเดือน ปี และหมวดหมู่ได้ทันที',
+    desc: 'ปฏิทินเกมออกใหม่ เกมลดราคา และเกมแจกฟรี อัปเดตจาก Steam และ Epic Games',
   },
 };
 

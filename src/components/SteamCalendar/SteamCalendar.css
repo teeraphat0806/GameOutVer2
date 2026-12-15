@@ -1,541 +1,612 @@
 /* ============================================================
-   SteamCalendar Component — Matches GameOut Red/White & Dark Theme
+   ปฏิทินเกม / เกมลดราคา / เกมแจกฟรี
    ============================================================ */
 
-.steam-cal {
+.gcal {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
-  padding: 24px;
-  box-shadow: var(--shadow-md);
-  margin-bottom: 32px;
-}
-
-.steam-cal__sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
-/* Header & Controls */
-.steam-cal__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-  padding-bottom: 20px;
+/* ---------- แท็บ ---------- */
+.gcal__tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   border-bottom: 1px solid var(--border-color);
 }
 
-.steam-cal__badge-row {
+.gcal__tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 12px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.gcal__tab:hover {
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+}
+
+.gcal__tab--active,
+.gcal__tab--active:hover {
+  color: var(--primary-red);
+  border-bottom-color: var(--primary-red);
+}
+
+.gcal__panel {
+  padding: 24px;
+}
+
+/* ---------- ส่วนหัว / ปุ่ม ---------- */
+.gcal__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gcal__month-nav,
+.gcal__toolbar-right {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
-  flex-wrap: wrap;
 }
 
-.steam-cal__steam-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(225, 0, 0, 0.1);
-  color: var(--primary-red);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.3px;
-}
-
-.steam-cal__source-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-.steam-cal__source-pill--live {
-  background: rgba(16, 185, 129, 0.12);
-  color: var(--accent-green);
-}
-
-.steam-cal__source-pill--fallback {
-  background: rgba(249, 115, 22, 0.12);
-  color: var(--accent-orange);
-}
-
-.steam-cal__heading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1.45rem;
+.gcal__month-label {
+  min-width: 150px;
+  font-size: 1.35rem;
   font-weight: 800;
   color: var(--text-primary);
-  margin-bottom: 4px;
+  text-align: center;
 }
 
-.steam-cal__heading-icon {
-  color: var(--primary-red);
-  flex-shrink: 0;
+.gcal__toolbar > div > .gcal__month-label {
+  text-align: left;
 }
 
-.steam-cal__subheading {
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-}
-
-.steam-cal__subheading strong {
-  color: var(--primary-red);
-}
-
-/* Controls */
-.steam-cal__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.steam-cal__nav-group,
-.steam-cal__action-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.steam-cal__icon-btn {
-  width: 38px;
-  height: 38px;
+.gcal__icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
+  width: 38px;
+  height: 38px;
   border: 1px solid var(--border-color);
-  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
   color: var(--text-primary);
+  cursor: pointer;
   transition: all var(--transition-fast);
 }
 
-.steam-cal__icon-btn:hover:not(:disabled) {
+.gcal__icon-btn:hover:not(:disabled) {
   border-color: var(--primary-red);
   color: var(--primary-red);
-  background: rgba(225, 0, 0, 0.08);
 }
 
-.steam-cal__icon-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.gcal__icon-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
-.steam-cal__icon-btn--spinning svg {
-  animation: steamCalSpin 0.9s linear infinite;
+.gcal__icon-btn--spin svg {
+  animation: gcal-spin 1s linear infinite;
 }
 
-@keyframes steamCalSpin {
-  to {
-    transform: rotate(360deg);
-  }
+@keyframes gcal-spin {
+  to { transform: rotate(360deg); }
 }
 
-.steam-cal__today-btn {
-  height: 38px;
-  padding: 0 14px;
-  border-radius: var(--radius-sm);
-  background: rgba(225, 0, 0, 0.08);
+.gcal__text-btn {
+  padding: 8px 14px;
   border: 1px solid var(--primary-red);
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--primary-red);
+  font-family: inherit;
   font-size: 0.85rem;
-  font-weight: 600;
-  transition: all var(--transition-fast);
+  font-weight: 700;
+  cursor: pointer;
 }
 
-.steam-cal__today-btn:hover {
+.gcal__text-btn:hover {
   background: var(--primary-red);
   color: var(--white);
-  box-shadow: var(--shadow-red);
 }
 
-/* Branded Select (Standard fallback + Modern base-select progressive enhancement) */
-.steam-cal__select {
+.gcal__select {
   height: 38px;
   padding: 0 12px;
-  border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
-  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
   color: var(--text-primary);
   font-family: inherit;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.steam-cal__select:hover,
-.steam-cal__select:focus-visible {
-  border-color: var(--primary-red);
-}
-
-.steam-cal__select--year {
-  min-width: 84px;
-}
-
-@supports (appearance: base-select) {
-  .steam-cal__select,
-  .steam-cal__select::picker(select) {
-    appearance: base-select;
-  }
-
-  .steam-cal__select {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 14px;
-  }
-
-  .steam-cal__select::picker(select) {
-    background: var(--bg-card);
-    color: var(--text-primary);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-md);
-    padding: 6px;
-    box-shadow: var(--shadow-lg);
-    margin-top: 4px;
-  }
-
-  .steam-cal__select::picker-icon {
-    color: var(--primary-red);
-  }
-
-  .steam-cal__select option {
-    padding: 8px 12px;
-    border-radius: var(--radius-sm);
-    color: var(--text-primary);
-    cursor: pointer;
-  }
-
-  .steam-cal__select option:hover,
-  .steam-cal__select option:checked {
-    background: rgba(225, 0, 0, 0.12);
-    color: var(--primary-red);
-    font-weight: 600;
-  }
-
-  .steam-cal__select option::checkmark {
-    color: var(--primary-red);
-  }
-}
-
-/* Category Pills */
-.steam-cal__categories {
-  padding: 16px 0 20px;
-}
-
-.steam-cal__cat-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.steam-cal__cat-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  font-weight: 700;
+.gcal__summary {
+  margin-top: 6px;
+  font-size: 0.9rem;
   color: var(--text-secondary);
 }
 
-.steam-cal__cat-title svg {
+.gcal__summary strong {
   color: var(--primary-red);
 }
 
-.steam-cal__cat-select-mobile {
-  display: none;
-}
-
-.steam-cal__cat-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.steam-cal__cat-pill {
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
-  font-size: 0.83rem;
-  font-weight: 500;
-  transition: all var(--transition-fast);
-}
-
-.steam-cal__cat-pill:hover {
-  border-color: var(--primary-red);
-  color: var(--primary-red);
-}
-
-.steam-cal__cat-pill--active {
-  background: var(--primary-red);
-  border-color: var(--primary-red);
-  color: var(--white);
-  font-weight: 600;
-  box-shadow: var(--shadow-red);
-}
-
-.steam-cal__cat-pill--active:hover {
-  color: var(--white);
-}
-
-/* Error Banner */
-.steam-cal__error {
+.gcal__error {
+  margin-top: 16px;
   padding: 12px 16px;
-  border-radius: var(--radius-md);
-  background: rgba(225, 0, 0, 0.1);
-  border: 1px solid var(--primary-red);
+  border-radius: var(--radius-sm);
+  background: rgba(225, 0, 0, 0.08);
   color: var(--primary-red);
   font-size: 0.9rem;
-  margin-bottom: 16px;
 }
 
-/* Calendar Board */
-.steam-cal__board-wrapper {
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  background: var(--bg-secondary);
-}
-
-.steam-cal__weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  background: var(--gray-900);
-  color: var(--white);
-}
-
-html.dark .steam-cal__weekdays {
-  background: #121212;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.steam-cal__weekday {
-  padding: 10px 8px;
-  text-align: center;
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-}
-
-.steam-cal__weekday--weekend {
-  color: var(--primary-red-light);
-}
-
-.steam-cal__grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--border-color);
-}
-
-.steam-cal__cell {
-  background: var(--bg-card);
-  min-height: 126px;
-  padding: 8px;
+.gcal__empty {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
-  transition: background-color var(--transition-fast);
+  padding: 48px 16px;
+  color: var(--text-muted);
+  text-align: center;
 }
 
-.steam-cal__cell--empty {
-  background: var(--bg-secondary);
-  opacity: 0.6;
-}
-
-.steam-cal__cell--has-games:hover {
-  background: var(--bg-secondary);
-}
-
-.steam-cal__cell--today {
-  box-shadow: inset 0 0 0 2px var(--primary-red);
-}
-
-.steam-cal__cell--selected {
-  background: rgba(225, 0, 0, 0.05);
-  box-shadow: inset 0 0 0 2px var(--primary-red-dark);
-}
-
-.steam-cal__cell-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-}
-
-.steam-cal__day-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.gcal__empty p {
   color: var(--text-primary);
-  font-weight: 700;
-  font-size: 0.88rem;
-  padding: 2px 4px;
-  border-radius: 6px;
+  font-weight: 600;
 }
 
-.steam-cal__cell--today .steam-cal__day-num {
-  display: inline-flex;
+.gcal__empty--small {
+  padding: 24px 16px;
+}
+
+.gcal__more-btn {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gcal__more-btn:hover:not(:disabled) {
+  border-color: var(--primary-red);
+  color: var(--primary-red);
+}
+
+.gcal__source {
+  margin-top: 20px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.gcal__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- ปฏิทินเกมออกใหม่ ---------- */
+.gcal-release__layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 28px;
+  align-items: start;
+  margin-top: 20px;
+}
+
+.gcal-month {
+  position: sticky;
+  top: calc(var(--nav-height) + 16px);
+}
+
+.gcal-month__weekdays,
+.gcal-month__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.gcal-month__weekdays span {
+  padding-bottom: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.gcal-month__day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--primary-red);
-  color: var(--white);
-  font-size: 0.8rem;
+  gap: 2px;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  cursor: default;
+  transition: all var(--transition-fast);
 }
 
-.steam-cal__today-tag {
-  font-size: 0.68rem;
+.gcal-month__day--has {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.gcal-month__day--has:hover {
+  border-color: var(--primary-red);
+}
+
+.gcal-month__day--today {
+  border-color: var(--primary-red);
+}
+
+.gcal-month__day--active,
+.gcal-month__day--active:hover {
+  background: var(--primary-red);
+  border-color: var(--primary-red);
+  color: var(--white);
+}
+
+.gcal-month__num {
+  font-size: 0.95rem;
   font-weight: 700;
+  line-height: 1;
+}
+
+.gcal-month__count {
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
   color: var(--primary-red);
 }
 
-.steam-cal__count-badge {
-  font-size: 0.68rem;
+.gcal-month__day--active .gcal-month__count {
+  color: var(--white);
+}
+
+.gcal-month__tba {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.85rem;
   font-weight: 600;
+  cursor: pointer;
+}
+
+.gcal-month__tba span {
+  color: var(--primary-red);
+  font-weight: 700;
+}
+
+.gcal-month__tba--active {
+  border-color: var(--primary-red);
+}
+
+.gcal-month__legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
+}
+
+.gcal-month__legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gcal-month__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.gcal-month__dot--today {
+  border: 1px solid var(--primary-red);
+}
+
+.gcal-month__dot--has {
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
-  padding: 1px 6px;
-  border-radius: 999px;
-  transition: all var(--transition-fast);
 }
 
-.steam-cal__count-badge:hover {
-  color: var(--primary-red);
-  border-color: var(--primary-red);
+/* รายชื่อเกม */
+.gcal-list__title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text-primary);
 }
 
-/* Game Icons Grid inside Day Cell */
-.steam-cal__icons-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
+.gcal-list__title span {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
-.steam-cal__game-link {
-  position: relative;
-  display: block;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid var(--border-color);
-  background: var(--gray-900);
-  aspect-ratio: 16 / 9;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+.gcal-list__title--spaced {
+  margin-top: 28px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .steam-cal__game-link {
-    transition: transform var(--transition-fast), border-color var(--transition-fast),
-      box-shadow var(--transition-fast);
-  }
-
-  .steam-cal__game-link:hover,
-  .steam-cal__game-link:focus-visible {
-    transform: translateY(-2px) scale(1.06);
-    z-index: 2;
-  }
-}
-
-.steam-cal__game-link:hover,
-.steam-cal__game-link:focus-visible {
-  border-color: var(--primary-red);
-  box-shadow: 0 4px 12px rgba(225, 0, 0, 0.28);
-}
-
-.steam-cal__game-icon {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.steam-cal__more-btn {
-  grid-column: 1 / -1;
-  padding: 3px 6px;
-  border-radius: 6px;
-  background: rgba(225, 0, 0, 0.1);
-  color: var(--primary-red);
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-align: center;
-  transition: all var(--transition-fast);
-}
-
-.steam-cal__more-btn:hover {
-  background: var(--primary-red);
-  color: var(--white);
-}
-
-/* Preview Bar on Hover/Focus */
-.steam-cal__preview-bar {
+.gcal-game {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 12px 16px;
-  background: var(--gray-900);
-  color: var(--white);
-  border-top: 2px solid var(--primary-red);
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition-fast);
 }
 
-html.dark .steam-cal__preview-bar {
-  background: #141414;
+.gcal-game + .gcal-game {
+  border-top: 1px solid var(--border-color);
 }
 
-.steam-cal__preview-img {
-  width: 96px;
-  height: 45px;
-  object-fit: cover;
-  border-radius: 6px;
+.gcal-game:hover {
+  background: var(--bg-secondary);
+}
+
+.gcal-game__img {
   flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  width: 150px;
+  aspect-ratio: 231 / 87;
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--bg-secondary);
 }
 
-.steam-cal__preview-info {
+.gcal-game__body {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
 }
 
-.steam-cal__preview-name {
-  font-size: 0.95rem;
+.gcal-game__name {
   font-weight: 700;
-  white-space: nowrap;
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.steam-cal__preview-meta {
+.gcal-game:hover .gcal-game__name {
+  color: var(--primary-red);
+}
+
+.gcal-game__meta {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gcal-game__ext {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.gcal-game__skel-line {
+  height: 12px;
+  width: 70%;
+  border-radius: 4px;
+}
+
+.gcal-game__skel-line--short {
+  width: 40%;
+}
+
+/* ---------- การ์ดเกมลดราคา / แจกฟรี ---------- */
+.gcal-deals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.gcal-deal {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 0.78rem;
-  color: var(--gray-300);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
-.steam-cal__preview-cta {
+a.gcal-deal:hover {
+  transform: translateY(-3px);
+  border-color: var(--primary-red);
+  box-shadow: var(--shadow-md);
+}
+
+.gcal-deal__media {
+  position: relative;
+}
+
+.gcal-deal__img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 460 / 215;
+  object-fit: cover;
+  background: var(--bg-secondary);
+}
+
+.gcal-deal__badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--accent-green);
+  color: var(--white);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.gcal-deal__badge--free {
+  background: var(--primary-red);
+}
+
+.gcal-deal__badge--soon {
+  background: var(--gray-900, #111);
+}
+
+.gcal-deal__store {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.75);
+  color: var(--white);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.gcal-deal__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+}
+
+.gcal-deal__name {
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gcal-deal__prices {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: auto;
+  font-size: 0.85rem;
+}
+
+.gcal-deal__prices s {
+  color: var(--text-muted);
+}
+
+.gcal-deal__prices strong {
+  color: var(--primary-red);
+  font-size: 1rem;
+}
+
+.gcal-deal__when {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* ---------- เกมแจกฟรี ---------- */
+.free-store {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #2a2a2a;
+  color: var(--white);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.free-store--steam {
+  background: #1b2838;
+}
+
+/* การ์ดใหญ่ */
+.free-hero-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.free-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, rgba(225, 0, 0, 0.06), transparent 60%), var(--bg-card);
+}
+
+.free-hero__media {
+  position: relative;
+  display: block;
+  min-height: 260px;
+  overflow: hidden;
+  background: var(--bg-secondary);
+}
+
+.free-hero__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--transition-slow);
+}
+
+.free-hero__media:hover img {
+  transform: scale(1.04);
+}
+
+.free-hero__ribbon {
+  position: absolute;
+  top: 14px;
+  left: 14px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -543,278 +614,418 @@ html.dark .steam-cal__preview-bar {
   border-radius: 999px;
   background: var(--primary-red);
   color: var(--white);
-  font-size: 0.78rem;
-  font-weight: 600;
-  white-space: nowrap;
+  font-weight: 800;
+  box-shadow: var(--shadow-red);
 }
 
-/* Skeleton cells */
-.steam-cal__cell--loading {
-  justify-content: flex-start;
-}
-
-.steam-cal__skel-day {
-  width: 24px;
-  height: 18px;
-}
-
-.steam-cal__skel-icons {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
-}
-
-.steam-cal__skel-icon {
-  aspect-ratio: 16 / 9;
-}
-
-/* Empty Month State */
-.steam-cal__empty-month {
-  margin-top: 20px;
-  padding: 36px 20px;
-  border: 1px dashed var(--border-color);
-  border-radius: var(--radius-md);
+.free-hero__body {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 8px;
+  gap: 12px;
+  padding: 24px;
+}
+
+.free-hero__name {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.free-hero__desc {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.free-hero__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.free-hero__price s {
   color: var(--text-muted);
 }
 
-.steam-cal__empty-month p {
-  font-size: 0.95rem;
+.free-hero__price strong {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--primary-red);
+}
+
+.free-hero__price span {
+  font-size: 0.8rem;
   color: var(--text-secondary);
 }
 
-.steam-cal__empty-month span {
-  font-size: 0.82rem;
-}
-
-/* Selected Day Drawer */
-.steam-cal__day-drawer {
-  margin-top: 20px;
-  padding: 18px;
+.free-countdown {
+  padding: 12px 14px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--primary-red);
   background: var(--bg-secondary);
 }
 
-.steam-cal__drawer-header {
+.free-countdown__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
 }
 
-.steam-cal__drawer-header h3 {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.steam-cal__drawer-close {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+.free-countdown__row span {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  color: var(--text-secondary);
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-}
-
-.steam-cal__drawer-close:hover {
-  color: var(--primary-red);
-  border-color: var(--primary-red);
-}
-
-.steam-cal__drawer-empty {
-  font-size: 0.9rem;
-  color: var(--text-muted);
-}
-
-.steam-cal__drawer-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.steam-cal__detail-card {
-  display: flex;
-  flex-direction: column;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.steam-cal__detail-card:hover {
-  border-color: var(--primary-red);
-  box-shadow: var(--shadow-md);
-}
-
-.steam-cal__detail-thumb {
-  width: 100%;
-  aspect-ratio: 460 / 215;
-  object-fit: cover;
-}
-
-.steam-cal__detail-body {
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: 1;
-}
-
-.steam-cal__detail-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.35;
-}
-
-.steam-cal__detail-tags {
-  display: flex;
-  flex-wrap: wrap;
   gap: 6px;
 }
 
-.steam-cal__detail-tag {
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(225, 0, 0, 0.08);
+.free-countdown__row strong {
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+
+.free-countdown--urgent .free-countdown__row strong {
   color: var(--primary-red);
 }
 
-.steam-cal__detail-price {
+.free-countdown__track {
+  height: 6px;
+  margin: 10px 0 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border-color);
+}
+
+.free-countdown__track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--primary-red-light), var(--primary-red));
+}
+
+.free-countdown__until {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.free-hero__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px 18px;
+  border-radius: var(--radius-md);
+  background: var(--primary-red);
+  color: var(--white);
+  font-weight: 800;
+  transition: background var(--transition-fast), transform var(--transition-fast);
+}
+
+.free-hero__cta:hover {
+  background: var(--primary-red-dark);
+  transform: translateY(-1px);
+}
+
+.free-hero--skeleton .free-hero__media {
+  min-height: 220px;
+}
+
+/* รอบถัดไป */
+.free-next-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.free-next {
+  display: flex;
+  overflow: hidden;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  transition: border-color var(--transition-fast);
+}
+
+.free-next:hover {
+  border-color: var(--primary-red);
+}
+
+.free-next__media {
+  position: relative;
+  flex: 0 0 42%;
+  min-height: 110px;
+  background: var(--bg-secondary);
+}
+
+.free-next__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(0.35);
+}
+
+.free-next__lock {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.75);
+  color: var(--white);
   font-size: 0.72rem;
   font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.12);
-  color: var(--accent-green);
 }
 
-.steam-cal__detail-steam {
-  margin-top: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--primary-red);
+.free-next__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 14px;
 }
 
-/* Month-only releases */
-.steam-cal__month-only {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border-color);
-}
-
-.steam-cal__month-only-title {
-  font-size: 0.95rem;
+.free-next__name {
   font-weight: 700;
+  line-height: 1.35;
   color: var(--text-primary);
-  margin-bottom: 12px;
 }
 
-.steam-cal__month-only-list {
+.free-next__when {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-}
-
-.steam-cal__month-chip {
-  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px 6px 6px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color);
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  font-size: 0.82rem;
-  font-weight: 500;
-  transition: all var(--transition-fast);
+  gap: 4px 6px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
 }
 
-.steam-cal__month-chip:hover {
-  border-color: var(--primary-red);
+.free-next__when em {
+  font-style: normal;
+  font-weight: 700;
   color: var(--primary-red);
 }
 
-.steam-cal__month-chip-img {
-  width: 56px;
-  height: 22px;
-  object-fit: cover;
-  border-radius: 4px;
+/* ปฏิทินช่วงเวลาแจก */
+.free-timeline {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
 }
 
-.steam-cal__month-chip-name {
-  max-width: 180px;
+.free-timeline__scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.free-timeline__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(44px, 1fr));
+  grid-auto-rows: minmax(34px, auto);
+  row-gap: 8px;
+  min-width: 640px;
+}
+
+.free-timeline__day {
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-bottom: 6px;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.free-timeline__day strong {
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.free-timeline__day--weekend span {
+  color: var(--primary-red);
+}
+
+.free-timeline__day--today strong {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary-red);
+  color: var(--white);
+}
+
+.free-timeline__col {
+  border-left: 1px dashed var(--border-color);
+}
+
+.free-timeline__col--today {
+  background: rgba(225, 0, 0, 0.06);
+}
+
+.free-timeline__bar {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  margin: 0 3px;
+  padding: 6px 10px;
+  overflow: hidden;
+  border-radius: 8px;
+  color: var(--white);
+  font-size: 0.78rem;
+  font-weight: 700;
   white-space: nowrap;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.free-timeline__bar span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.steam-cal__month-chip-icon {
+.free-timeline__bar:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.free-timeline__bar--live {
+  background: linear-gradient(90deg, var(--primary-red), var(--primary-red-light));
+}
+
+.free-timeline__bar--soon {
+  background: repeating-linear-gradient(135deg, #3a3a3a 0 10px, #2f2f2f 10px 20px);
+}
+
+.free-timeline__legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
-  flex-shrink: 0;
 }
 
-/* Responsive */
+.free-timeline__legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.free-timeline__key {
+  width: 18px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.free-timeline__key--live {
+  background: var(--primary-red);
+}
+
+.free-timeline__key--soon {
+  background: #3a3a3a;
+}
+
+/* ---------- Responsive ---------- */
 @media (max-width: 1024px) {
-  .steam-cal__drawer-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .steam-cal__cell {
-    min-height: 108px;
-    padding: 6px;
+  .gcal-deals {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
-@media (max-width: 768px) {
-  .steam-cal {
+@media (max-width: 860px) {
+  .gcal-release__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gcal-month {
+    position: static;
+    max-width: 420px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .gcal__panel {
     padding: 16px;
   }
 
-  .steam-cal__cat-select-mobile {
-    display: block;
+  .gcal__tab {
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 6px;
+    font-size: 0.85rem;
   }
 
-  .steam-cal__cat-pills {
-    display: none;
+  .gcal__toolbar {
+    justify-content: center;
   }
 
-  .steam-cal__cell {
-    min-height: 82px;
-    padding: 4px;
+  .gcal__month-label {
+    min-width: 0;
+    font-size: 1.15rem;
+  }
+
+  .gcal-deals {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .gcal-deal__body {
+    padding: 10px;
+  }
+
+  .gcal-deal__name {
+    font-size: 0.85rem;
+  }
+
+  .gcal-game__img {
+    width: 110px;
+  }
+
+  .free-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .free-hero__media {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+  }
+
+  .free-hero__body {
+    padding: 16px;
+  }
+
+  .free-hero__name {
+    font-size: 1.2rem;
+  }
+
+  .free-next-list {
+    grid-template-columns: 1fr;
+  }
+
+  .free-timeline {
+    padding: 12px;
+  }
+
+  .gcal-month__weekdays,
+  .gcal-month__grid {
     gap: 4px;
   }
 
-  .steam-cal__count-badge {
-    display: none;
-  }
-
-  .steam-cal__icons-grid {
-    grid-template-columns: 1fr;
-    gap: 3px;
-  }
-
-  .steam-cal__preview-bar {
-    display: none;
-  }
-
-  .steam-cal__drawer-grid {
-    grid-template-columns: 1fr;
+  .gcal-month__num {
+    font-size: 0.85rem;
   }
 }

@@ -15,6 +15,11 @@ import {
   getCurrentStaffSession,
   subscribeAuthChanges,
 } from '../services/apiDb';
+import { htmlToText } from '@/lib/contentFormat';
+
+// ข้อความล้วนของเนื้อหา (ใช้เก็บใน log)
+const plainContent = (article) =>
+  article.contentFormat === 'html' ? htmlToText(article.content) : (article.content || '');
 
 const NewsContext = createContext();
 
@@ -189,7 +194,7 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
 
     setArticles((prev) => [articleWithMeta, ...prev]);
 
-    const snapshotText = articleWithMeta.content || articleWithMeta.excerpt || '';
+    const snapshotText = plainContent(articleWithMeta) || articleWithMeta.excerpt || '';
     if (isDbConfigured) {
       upsertArticle(articleWithMeta).catch((err) => {
         console.error('Failed to save article:', err);
@@ -255,8 +260,8 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
       });
     }
 
-    const oldText = existingArticle.content || existingArticle.excerpt || '';
-    const newText = updatedArticleResult.content || updatedArticleResult.excerpt || '';
+    const oldText = plainContent(existingArticle) || existingArticle.excerpt || '';
+    const newText = plainContent(updatedArticleResult) || updatedArticleResult.excerpt || '';
 
     recordActivityLog({
       articleId: numId,

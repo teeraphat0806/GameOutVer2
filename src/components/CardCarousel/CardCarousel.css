@@ -1,0 +1,73 @@
+/* ============================================================
+   CardCarousel — จอใหญ่เป็นตาราง / มือถือเป็น carousel ปัดซ้าย-ขวา
+   ============================================================ */
+
+.card-carousel {
+  margin-top: 24px;
+}
+
+.card-carousel__track {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.card-carousel__dots {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .card-carousel__track {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .card-carousel__track {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 8px 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .card-carousel__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .card-carousel__slide {
+    flex: 0 0 85%;
+    display: flex;
+    scroll-snap-align: start;
+  }
+
+  .card-carousel__slide > * {
+    width: 100%;
+  }
+
+  .card-carousel__dots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .card-carousel__dot {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: var(--border-color);
+    cursor: pointer;
+    transition: all var(--transition-base);
+  }
+
+  .card-carousel__dot--active {
+    width: 22px;
+    background: var(--primary-red);
+  }
+}

@@ -2,511 +2,325 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
-  Calendar as CalendarIcon,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   Gamepad2,
+  Gift,
+  Percent,
   RefreshCw,
-  Tag,
 } from 'lucide-react';
 import {
   STEAM_GENRE_CATEGORIES,
   THAI_MONTHS,
   fetchSteamCalendarGames,
-  getSteamImageCandidates,
   getMonthCalendarMeta,
   getTodayCalendarParts,
 } from '../../services/steamApi';
+import { handleSteamImageError } from './steamImage';
+import SaleGames from './SaleGames';
+import FreeGames from './FreeGames';
 import './SteamCalendar.css';
 
 const WEEKDAYS_TH = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
-const MAX_ICONS_PER_CELL = 6;
+const LIST_STEP = 20;
+const MONTH_ONLY = 'month';
 
-function createSteamImageFallback(name = 'Steam Game') {
-  const safeName = String(name).replace(/[<>&"']/g, '').slice(0, 28);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="460" height="215" viewBox="0 0 460 215">
-    <rect width="460" height="215" fill="#171717"/>
-    <rect x="1" y="1" width="458" height="213" rx="10" fill="none" stroke="#3a3a3a" stroke-width="2"/>
-    <circle cx="230" cy="82" r="28" fill="#e10000"/>
-    <path d="M230 62l12 24h-24z" fill="#fff"/>
-    <text x="230" y="148" fill="#fff" font-family="Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle">${safeName}</text>
-  </svg>`;
-  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-}
-
-function handleSteamImageError(event, game) {
-  const image = event.currentTarget;
-  const candidates = getSteamImageCandidates(game.appid, game.iconUrl, game.headerUrl);
-  const nextIndex = Number(image.dataset.imageCandidateIndex || 0) + 1;
-  if (nextIndex < candidates.length) {
-    image.dataset.imageCandidateIndex = String(nextIndex);
-    image.src = candidates[nextIndex];
-    return;
-  }
-  image.dataset.imageFallback = '1';
-  image.onerror = null;
-  image.src = createSteamImageFallback(game.name);
-}
+const TABS = [
+  { id: 'release', label: 'เกมออกใหม่', icon: CalendarDays },
+  { id: 'sale', label: 'เกมลดราคา', icon: Percent },
+  { id: 'free', label: 'เกมแจกฟรี', icon: Gift },
+];
 
 export default function SteamCalendar() {
+  const [tab, setTab] = useState('release');
+
+  return (
+    <section className="gcal" aria-label="ปฏิทินเกม เกมลดราคา และเกมแจกฟรี">
+      <div className="gcal__tabs" role="tablist" aria-label="เลือกประเภท">
+        {TABS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={`gcal__tab ${tab === id ? 'gcal__tab--active' : ''}`}
+            onClick={() => setTab(id)}
+          >
+            <Icon size={18} aria-hidden="true" />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="gcal__panel" role="tabpanel">
+        {tab === 'release' && <ReleaseCalendar />}
+        {tab === 'sale' && <SaleGames />}
+        {tab === 'free' && <FreeGames />}
+      </div>
+    </section>
+  );
+}
+
+function ReleaseCalendar() {
   const today = useMemo(() => getTodayCalendarParts(), []);
 
-  const [selectedYear, setSelectedYear] = useState(today.year);
-  const [selectedMonth, setSelectedMonth] = useState(today.month);
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [year, setYear] = useState(today.year);
+  const [month, setMonth] = useState(today.month);
+  const [category, setCategory] = useState('all');
+  const [selectedDay, setSelectedDay] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(LIST_STEP);
 
-  const [calendarData, setCalendarData] = useState({
-    datedGamesByDay: new Map(),
-    monthOnlyGames: [],
-    totalCount: 0,
-    source: 'live',
-  });
-  const requestKey = `${selectedYear}-${selectedMonth}-${selectedCategory}`;
+  const [data, setData] = useState({ datedGamesByDay: new Map(), monthOnlyGames: [], source: 'live' });
+  const requestKey = `${year}-${month}-${category}`;
   const [loadedKey, setLoadedKey] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const isLoading = isRefreshing || loadedKey !== requestKey;
 
-  const yearOptions = useMemo(() => {
-    const start = today.year - 2;
-    return [start, start + 1, start + 2, start + 3, start + 4];
-  }, [today.year]);
-
-  const executeFetch = useCallback(async (year, month, categoryId, forceRefresh) => {
-    const key = `${year}-${month}-${categoryId}`;
+  const load = useCallback(async (y, m, c, forceRefresh) => {
     try {
-      const result = await fetchSteamCalendarGames({
-        year,
-        month,
-        categoryId,
-        forceRefresh,
-      });
-      return { key, result, error: '' };
+      const result = await fetchSteamCalendarGames({ year: y, month: m, categoryId: c, forceRefresh });
+      return { key: `${y}-${m}-${c}`, result, error: '' };
     } catch (err) {
-      return {
-        key,
-        result: null,
-        error: err?.message || 'ไม่สามารถดึงข้อมูลจาก Steam API ได้ในขณะนี้',
-      };
+      return { key: `${y}-${m}-${c}`, result: null, error: err?.message || 'ไม่สามารถดึงข้อมูลจาก Steam ได้ในขณะนี้' };
     }
   }, []);
 
   useEffect(() => {
     let cancelled = false;
-    executeFetch(selectedYear, selectedMonth, selectedCategory, false).then(({ key, result, error }) => {
+    load(year, month, category, false).then(({ key, result, error }) => {
       if (cancelled) return;
-      if (result) setCalendarData(result);
+      if (result) setData(result);
       setErrorMsg(error);
       setLoadedKey(key);
     });
     return () => {
       cancelled = true;
     };
-  }, [selectedYear, selectedMonth, selectedCategory, executeFetch]);
+  }, [year, month, category, load]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    setErrorMsg('');
-    const { key, result, error } = await executeFetch(
-      selectedYear,
-      selectedMonth,
-      selectedCategory,
-      true
-    );
-    if (result) setCalendarData(result);
+    const { key, result, error } = await load(year, month, category, true);
+    if (result) setData(result);
     setErrorMsg(error);
     setLoadedKey(key);
     setIsRefreshing(false);
   };
 
-  const handleSelectMonth = (month) => {
-    setSelectedMonth(month);
+  const isCurrentMonth = year === today.year && month === today.month;
+
+  // เลือกวันอัตโนมัติ: วันนี้ (ถ้ามีเกม) หรือวันแรกที่ถัดไปที่มีเกม
+  const days = data.datedGamesByDay;
+  const autoDay = useMemo(() => {
+    const withGames = [...days.keys()].filter((d) => days.get(d)?.length).sort((a, b) => a - b);
+    if (!withGames.length) return data.monthOnlyGames.length ? MONTH_ONLY : null;
+    if (isCurrentMonth) return withGames.find((d) => d >= today.day) ?? withGames[withGames.length - 1];
+    return withGames[0];
+  }, [days, data.monthOnlyGames.length, isCurrentMonth, today.day]);
+
+  const activeDay = selectedDay ?? autoDay;
+
+  const changeMonth = (delta) => {
+    let m = month + delta;
+    let y = year;
+    if (m < 1) { m = 12; y -= 1; }
+    if (m > 12) { m = 1; y += 1; }
+    setYear(y);
+    setMonth(m);
+    setSelectedDay(null);
+    setVisibleCount(LIST_STEP);
   };
 
-  const handleSelectYear = (year) => {
-    setSelectedYear(year);
+  const jumpToday = () => {
+    setYear(today.year);
+    setMonth(today.month);
+    setSelectedDay(null);
+    setVisibleCount(LIST_STEP);
   };
 
-  const handleSelectCategory = (catId) => {
-    setSelectedCategory(catId);
+  const pickDay = (day) => {
+    setSelectedDay(day);
+    setVisibleCount(LIST_STEP);
   };
 
-  const { daysInMonth, firstWeekday } = useMemo(
-    () => getMonthCalendarMeta(selectedYear, selectedMonth),
-    [selectedYear, selectedMonth]
-  );
+  const { daysInMonth, firstWeekday } = useMemo(() => getMonthCalendarMeta(year, month), [year, month]);
 
-  const calendarCells = useMemo(() => {
-    const cells = [];
-    for (let i = 0; i < firstWeekday; i += 1) {
-      cells.push({ type: 'empty', key: `empty-start-${i}` });
-    }
-    for (let day = 1; day <= daysInMonth; day += 1) {
-      cells.push({
-        type: 'day',
-        day,
-        key: `day-${selectedYear}-${selectedMonth}-${day}`,
-        games: calendarData.datedGamesByDay.get(day) || [],
-      });
-    }
-    const trailing = (7 - (cells.length % 7)) % 7;
-    for (let i = 0; i < trailing; i += 1) {
-      cells.push({ type: 'empty', key: `empty-end-${i}` });
-    }
-    return cells;
-  }, [firstWeekday, daysInMonth, selectedYear, selectedMonth, calendarData.datedGamesByDay]);
-
-  const handlePrevMonth = () => {
-    if (selectedMonth === 1) {
-      const minYear = yearOptions[0];
-      if (selectedYear > minYear) {
-        setSelectedYear((y) => y - 1);
-        setSelectedMonth(12);
-      }
-    } else {
-      setSelectedMonth((m) => m - 1);
-    }
-  };
-
-  const handleNextMonth = () => {
-    if (selectedMonth === 12) {
-      const maxYear = yearOptions[yearOptions.length - 1];
-      if (selectedYear < maxYear) {
-        setSelectedYear((y) => y + 1);
-        setSelectedMonth(1);
-      }
-    } else {
-      setSelectedMonth((m) => m + 1);
-    }
-  };
-
-  const handleJumpToday = () => {
-    setSelectedYear(today.year);
-    setSelectedMonth(today.month);
-  };
-
-  const activeCategoryObj =
-    STEAM_GENRE_CATEGORIES.find((c) => c.id === selectedCategory) || STEAM_GENRE_CATEGORIES[0];
-
-  const exactDatedCount = useMemo(() => {
+  const totalDated = useMemo(() => {
     let total = 0;
-    for (const list of calendarData.datedGamesByDay.values()) {
-      total += list.length;
-    }
+    for (const list of days.values()) total += list.length;
     return total;
-  }, [calendarData.datedGamesByDay]);
+  }, [days]);
+
+  const games = activeDay === MONTH_ONLY ? data.monthOnlyGames : (days.get(activeDay) || []);
+  const listTitle = activeDay === MONTH_ONLY
+    ? `ภายใน${THAI_MONTHS[month - 1]} (ยังไม่ระบุวัน)`
+    : activeDay
+      ? `${activeDay} ${THAI_MONTHS[month - 1]} ${year}`
+      : '';
 
   return (
-    <section className="steam-cal" aria-label="ปฏิทินเกมวางจำหน่ายบน Steam">
-      {/* Top Toolbar */}
-      <div className="steam-cal__header">
-        <div className="steam-cal__title-group">
-          <div className="steam-cal__badge-row">
-            <span className="steam-cal__steam-badge">
-              <Gamepad2 size={14} aria-hidden="true" />
-              Steam Store API
-            </span>
-            <span
-              className={`steam-cal__source-pill ${
-                calendarData.source === 'live'
-                  ? 'steam-cal__source-pill--live'
-                  : 'steam-cal__source-pill--fallback'
-              }`}
-            >
-              {calendarData.source === 'live' ? 'ข้อมูลสดจาก Steam' : 'ข้อมูลสำรอง Steam'}
-            </span>
-          </div>
-          <h2 className="steam-cal__heading">
-            <CalendarIcon size={24} className="steam-cal__heading-icon" aria-hidden="true" />
-            <span>
-              ปฏิทินเกมวางจำหน่าย — {THAI_MONTHS[selectedMonth - 1]} {selectedYear}
-            </span>
-          </h2>
-          <p className="steam-cal__subheading">
-            คลิกที่ไอคอนเกมเพื่อเปิดหน้าร้านค้า Steam ทันที • พบ{' '}
-            <strong>{exactDatedCount}</strong> เกมที่ระบุวันชัดเจน
-            {calendarData.monthOnlyGames.length > 0 && (
-              <> และอีก <strong>{calendarData.monthOnlyGames.length}</strong> เกมภายในเดือนนี้</>
-            )}
-          </p>
+    <div className="gcal-release">
+      <div className="gcal__toolbar">
+        <div className="gcal__month-nav">
+          <button type="button" className="gcal__icon-btn" onClick={() => changeMonth(-1)} aria-label="เดือนก่อนหน้า">
+            <ChevronLeft size={18} />
+          </button>
+          <h2 className="gcal__month-label">{THAI_MONTHS[month - 1]} {year}</h2>
+          <button type="button" className="gcal__icon-btn" onClick={() => changeMonth(1)} aria-label="เดือนถัดไป">
+            <ChevronRight size={18} />
+          </button>
+          {!isCurrentMonth && (
+            <button type="button" className="gcal__text-btn" onClick={jumpToday}>เดือนนี้</button>
+          )}
         </div>
 
-        {/* Date Controls: Month, Year, Prev/Next, Today, Refresh */}
-        <div className="steam-cal__controls">
-          <div className="steam-cal__nav-group">
-            <button
-              type="button"
-              className="steam-cal__icon-btn"
-              onClick={handlePrevMonth}
-              aria-label="เดือนก่อนหน้า"
-              title="เดือนก่อนหน้า"
-            >
-              <ChevronLeft size={18} />
-            </button>
-
-            <div className="steam-cal__select-wrap">
-              <label htmlFor="steam-cal-month" className="steam-cal__sr-only">
-                เลือกเดือน
-              </label>
-              <select
-                id="steam-cal-month"
-                name="month"
-                className="steam-cal__select"
-                value={selectedMonth}
-                onChange={(e) => handleSelectMonth(Number(e.target.value))}
-              >
-                {THAI_MONTHS.map((label, idx) => (
-                  <option key={label} value={idx + 1}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="steam-cal__select-wrap">
-              <label htmlFor="steam-cal-year" className="steam-cal__sr-only">
-                เลือกปี
-              </label>
-              <select
-                id="steam-cal-year"
-                name="year"
-                className="steam-cal__select steam-cal__select--year"
-                value={selectedYear}
-                onChange={(e) => handleSelectYear(Number(e.target.value))}
-              >
-                {yearOptions.map((yr) => (
-                  <option key={yr} value={yr}>
-                    {yr}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <button
-              type="button"
-              className="steam-cal__icon-btn"
-              onClick={handleNextMonth}
-              aria-label="เดือนถัดไป"
-              title="เดือนถัดไป"
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
-
-          <div className="steam-cal__action-group">
-            <button type="button" className="steam-cal__today-btn" onClick={handleJumpToday}>
-              เดือนปัจจุบัน
-            </button>
-            <button
-              type="button"
-              className={`steam-cal__icon-btn ${isLoading ? 'steam-cal__icon-btn--spinning' : ''}`}
-              onClick={handleRefresh}
-              aria-label="รีเฟรชข้อมูลจาก Steam"
-              title="รีเฟรชข้อมูลจาก Steam"
-              disabled={isLoading}
-            >
-              <RefreshCw size={16} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Category Filter Bar */}
-      <div className="steam-cal__categories" role="region" aria-label="กรองหมวดหมู่เกม Steam">
-        <div className="steam-cal__cat-header">
-          <span className="steam-cal__cat-title">
-            <Tag size={15} aria-hidden="true" />
-            หมวดหมู่เกม:
-          </span>
-          <div className="steam-cal__cat-select-mobile">
-            <label htmlFor="steam-cal-category" className="steam-cal__sr-only">
-              เลือกหมวดหมู่เกม
-            </label>
-            <select
-              id="steam-cal-category"
-              name="category"
-              className="steam-cal__select"
-              value={selectedCategory}
-              onChange={(e) => handleSelectCategory(e.target.value)}
-            >
-              {STEAM_GENRE_CATEGORIES.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="steam-cal__cat-pills">
-          {STEAM_GENRE_CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              className={`steam-cal__cat-pill ${
-                selectedCategory === cat.id ? 'steam-cal__cat-pill--active' : ''
-              }`}
-              onClick={() => handleSelectCategory(cat.id)}
-              aria-pressed={selectedCategory === cat.id}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {errorMsg && (
-        <div className="steam-cal__error" role="alert">
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      {/* Calendar Grid */}
-      <div className="steam-cal__board-wrapper">
-        <div className="steam-cal__weekdays" aria-hidden="true">
-          {WEEKDAYS_TH.map((dayName, idx) => (
-            <div
-              key={dayName}
-              className={`steam-cal__weekday ${idx === 0 || idx === 6 ? 'steam-cal__weekday--weekend' : ''}`}
-            >
-              {dayName}
-            </div>
-          ))}
-        </div>
-
-        {isLoading ? (
-          <div className="steam-cal__grid" aria-busy="true" aria-label="กำลังโหลดปฏิทินเกม">
-            {Array.from({ length: 35 }).map((_, i) => (
-              <div key={`skel-${i}`} className="steam-cal__cell steam-cal__cell--loading">
-                <div className="skeleton steam-cal__skel-day" />
-                <div className="steam-cal__skel-icons">
-                  <div className="skeleton steam-cal__skel-icon" />
-                  <div className="skeleton steam-cal__skel-icon" />
-                </div>
-              </div>
+        <div className="gcal__toolbar-right">
+          <label className="gcal__sr-only" htmlFor="gcal-genre">หมวดหมู่เกม</label>
+          <select
+            id="gcal-genre"
+            className="gcal__select"
+            value={category}
+            onChange={(e) => { setCategory(e.target.value); setSelectedDay(null); }}
+          >
+            {STEAM_GENRE_CATEGORIES.map((cat) => (
+              <option key={cat.id} value={cat.id}>{cat.id === 'all' ? 'ทุกแนวเกม' : cat.label}</option>
             ))}
+          </select>
+          <button
+            type="button"
+            className={`gcal__icon-btn ${isLoading ? 'gcal__icon-btn--spin' : ''}`}
+            onClick={handleRefresh}
+            disabled={isLoading}
+            aria-label="รีเฟรชข้อมูล"
+            title="รีเฟรชข้อมูล"
+          >
+            <RefreshCw size={16} />
+          </button>
+        </div>
+      </div>
+
+      <p className="gcal__summary">
+        {isLoading
+          ? 'กำลังโหลดรายชื่อเกมจาก Steam…'
+          : <>เดือนนี้มี <strong>{totalDated + data.monthOnlyGames.length}</strong> เกมกำหนดวางจำหน่าย · กดเลือกวันเพื่อดูรายชื่อเกม</>}
+      </p>
+
+      {errorMsg && <div className="gcal__error" role="alert">{errorMsg}</div>}
+
+      <div className="gcal-release__layout">
+        {/* ปฏิทิน: แสดงแค่วันที่และจำนวนเกม */}
+        <div className="gcal-month">
+          <div className="gcal-month__weekdays" aria-hidden="true">
+            {WEEKDAYS_TH.map((d) => <span key={d}>{d}</span>)}
           </div>
-        ) : (
-          <div className="steam-cal__grid">
-            {calendarCells.map((cell) => {
-              if (cell.type === 'empty') {
-                return <div key={cell.key} className="steam-cal__cell steam-cal__cell--empty" />;
-              }
-
-              const isToday =
-                selectedYear === today.year &&
-                selectedMonth === today.month &&
-                cell.day === today.day;
-              const visibleGames = cell.games.slice(0, MAX_ICONS_PER_CELL);
-              const overflowCount = cell.games.length - visibleGames.length;
-
+          <div className="gcal-month__grid">
+            {Array.from({ length: firstWeekday }).map((_, i) => <span key={`e${i}`} />)}
+            {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
+              const count = isLoading ? 0 : (days.get(day)?.length || 0);
+              const isToday = isCurrentMonth && day === today.day;
+              const isActive = day === activeDay;
               return (
-                <div
-                  key={cell.key}
+                <button
+                  key={day}
+                  type="button"
                   className={[
-                    'steam-cal__cell',
-                    isToday ? 'steam-cal__cell--today' : '',
-                    cell.games.length > 0 ? 'steam-cal__cell--has-games' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
+                    'gcal-month__day',
+                    count ? 'gcal-month__day--has' : '',
+                    isToday ? 'gcal-month__day--today' : '',
+                    isActive ? 'gcal-month__day--active' : '',
+                  ].filter(Boolean).join(' ')}
+                  onClick={() => pickDay(day)}
+                  disabled={!count}
+                  aria-pressed={isActive}
+                  aria-label={`วันที่ ${day}${count ? ` มี ${count} เกม` : ''}`}
                 >
-                  <div className="steam-cal__cell-top">
-                    <span className="steam-cal__day-btn" aria-label={`วันที่ ${cell.day}`}>
-                      <span className="steam-cal__day-num">{cell.day}</span>
-                      {isToday && <span className="steam-cal__today-tag">วันนี้</span>}
-                    </span>
-
-                    {cell.games.length > 0 && (
-                      <span className="steam-cal__count-badge">
-                        {cell.games.length} เกม
-                      </span>
-                    )}
-                  </div>
-
-                  {cell.games.length > 0 && (
-                    <div className="steam-cal__icons-grid">
-                      {visibleGames.map((game) => (
-                        <a
-                          key={game.appid}
-                          href={game.steamUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="steam-cal__game-link"
-                          aria-label={`${game.name} — เปิดหน้า Steam`}
-                          title={`${game.name} (คลิกเพื่อไปหน้า Steam)`}
-                        >
-                          <img
-                            src={game.iconUrl}
-                            alt={game.name}
-                            className="steam-cal__game-icon"
-                            loading="lazy"
-                            onError={(event) => handleSteamImageError(event, game)}
-                          />
-                        </a>
-                      ))}
-
-                      {overflowCount > 0 && (
-                        <span
-                          className="steam-cal__more-btn"
-                          aria-label={`ดูเพิ่มอีก ${overflowCount} เกมในวันที่ ${cell.day}`}
-                        >
-                          +{overflowCount}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
+                  <span className="gcal-month__num">{day}</span>
+                  {count > 0 && <span className="gcal-month__count">{count}</span>}
+                </button>
               );
             })}
           </div>
-        )}
 
-      </div>
+          {!isLoading && data.monthOnlyGames.length > 0 && (
+            <button
+              type="button"
+              className={`gcal-month__tba ${activeDay === MONTH_ONLY ? 'gcal-month__tba--active' : ''}`}
+              onClick={() => pickDay(MONTH_ONLY)}
+            >
+              ยังไม่ระบุวัน <span>{data.monthOnlyGames.length} เกม</span>
+            </button>
+          )}
 
-      {!isLoading && calendarData.monthOnlyGames.length > 0 && (
-        <div className="steam-cal__month-only">
-          <h3 className="steam-cal__month-only-title">
-            กำหนดวางจำหน่ายภายใน {THAI_MONTHS[selectedMonth - 1]} {selectedYear} (รอระบุวันชัดเจน)
-          </h3>
-          <div className="steam-cal__month-only-list">
-            {calendarData.monthOnlyGames.map((game) => (
-              <a
-                key={game.appid}
-                href={game.steamUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="steam-cal__month-chip"
-                title={`${game.name} — เปิดหน้า Steam`}
-              >
-                <img
-                  src={game.iconUrl}
-                  alt={game.name}
-                  className="steam-cal__month-chip-img"
-                  loading="lazy"
-                  onError={(event) => handleSteamImageError(event, game)}
-                />
-                <span className="steam-cal__month-chip-name">{game.name}</span>
-                <ExternalLink size={13} className="steam-cal__month-chip-icon" />
-              </a>
-            ))}
+          <div className="gcal-month__legend">
+            <span><i className="gcal-month__dot gcal-month__dot--today" /> วันนี้</span>
+            <span><i className="gcal-month__dot gcal-month__dot--has" /> มีเกมออก</span>
           </div>
         </div>
-      )}
 
-      {/* Empty Month State */}
-      {!isLoading && exactDatedCount === 0 && calendarData.monthOnlyGames.length === 0 && (
-        <div className="steam-cal__empty-month">
-          <Gamepad2 size={36} aria-hidden="true" />
-          <p>
-            ยังไม่มีเกมหมวดหมู่ <strong>{activeCategoryObj.label}</strong> ที่ระบุวันวางจำหน่ายในเดือน{' '}
-            {THAI_MONTHS[selectedMonth - 1]} {selectedYear} บน Steam
-          </p>
-          <span>ลองเปลี่ยนหมวดหมู่เป็น &ldquo;ทั้งหมด&rdquo; หรือเลือกเดือนอื่นเพื่อดูเกมเพิ่มเติม</span>
+        {/* รายชื่อเกมของวันที่เลือก */}
+        <div className="gcal-list">
+          {isLoading ? (
+            Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="gcal-game gcal-game--skeleton">
+                <div className="skeleton gcal-game__img" />
+                <div className="gcal-game__body">
+                  <div className="skeleton gcal-game__skel-line" />
+                  <div className="skeleton gcal-game__skel-line gcal-game__skel-line--short" />
+                </div>
+              </div>
+            ))
+          ) : games.length === 0 ? (
+            <div className="gcal__empty">
+              <Gamepad2 size={36} aria-hidden="true" />
+              <p>ยังไม่มีเกมที่ประกาศวางจำหน่ายใน{THAI_MONTHS[month - 1]} {year}</p>
+              <span>ลองเปลี่ยนแนวเกมหรือเลือกเดือนอื่น</span>
+            </div>
+          ) : (
+            <>
+              <h3 className="gcal-list__title">
+                {listTitle} <span>{games.length} เกม</span>
+              </h3>
+              {games.slice(0, visibleCount).map((game) => (
+                <a
+                  key={game.appid}
+                  href={game.steamUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="gcal-game"
+                >
+                  <img
+                    src={game.iconUrl}
+                    alt=""
+                    className="gcal-game__img"
+                    loading="lazy"
+                    onError={(event) => handleSteamImageError(event, game)}
+                  />
+                  <div className="gcal-game__body">
+                    <span className="gcal-game__name">{game.name}</span>
+                    <span className="gcal-game__meta">
+                      {(game.genres || []).slice(0, 3).join(' · ') || 'Steam'}
+                      {game.price ? ` · ${game.price}` : ''}
+                    </span>
+                  </div>
+                  <ExternalLink size={15} className="gcal-game__ext" aria-hidden="true" />
+                </a>
+              ))}
+              {games.length > visibleCount && (
+                <button type="button" className="gcal__more-btn" onClick={() => setVisibleCount((n) => n + LIST_STEP)}>
+                  แสดงเพิ่มอีก {Math.min(LIST_STEP, games.length - visibleCount)} เกม
+                </button>
+              )}
+            </>
+          )}
         </div>
-      )}
+      </div>
 
-    </section>
+      <p className="gcal__source">
+        ข้อมูลจาก Steam{data.source !== 'live' ? ' (ข้อมูลสำรอง)' : ''} · กดที่เกมเพื่อเปิดหน้าร้านค้า
+      </p>
+    </div>
   );
 }
