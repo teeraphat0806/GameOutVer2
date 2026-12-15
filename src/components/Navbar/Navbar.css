@@ -361,8 +361,24 @@ html.dark .navbar--scrolled {
   }
 }
 
+/* มือถือ: ยังแสดงคำว่า GAMEOUT แต่ย่อโลโก้ลงเล็กน้อยให้พอดีกับปุ่มด้านขวา */
 @media (max-width: 480px) {
-  .navbar__logo-text {
-    display: none;
+  .navbar__logo {
+    gap: 8px;
+  }
+
+  .navbar__logo-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .navbar__logo-main {
+    font-size: 1rem;
+    letter-spacing: 1.5px;
+  }
+
+  .navbar__logo-accent {
+    font-size: 0.65rem;
+    letter-spacing: 3px;
   }
 }

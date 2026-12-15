@@ -113,7 +113,7 @@ export default function Navbar({ isDark, toggleDark }) {
               </div>
               <div className="navbar__logo-text">
                 <span className="navbar__logo-main">GAME</span>
-                <span className="navbar__logo-accent">PULSE</span>
+                <span className="navbar__logo-accent">OUT</span>
               </div>
             </div>
             <button
