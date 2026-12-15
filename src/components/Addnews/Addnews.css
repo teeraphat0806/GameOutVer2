@@ -1911,3 +1911,32 @@ html.dark .addnews-featured__switch { background: #3a3a3a; }
   font-size: 0.72rem;
   font-weight: 700;
 }
+
+/* ข้อมูลเกม (หมวดเกมเร็วๆ นี้) */
+.addnews-gameinfo {
+  margin: 4px 0 16px;
+  padding: 16px;
+  border: 1px dashed var(--primary-red);
+  border-radius: var(--radius-md);
+  background: rgba(225, 0, 0, 0.04);
+}
+.addnews-gameinfo__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--primary-red);
+}
+.addnews-gameinfo input[type='range'] {
+  width: 100%;
+  padding: 0;
+}
+.addnews-gameinfo .addnews-row {
+  margin-bottom: 16px;
+}
+.addnews-gameinfo .addnews-row .addnews-field,
+.addnews-gameinfo > .addnews-field {
+  margin-bottom: 0;
+}

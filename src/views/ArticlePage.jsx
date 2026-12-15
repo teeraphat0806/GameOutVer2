@@ -5,6 +5,7 @@ import { useParams, Link, useLocation, useNavigate } from '@/lib/router';
 import { Clock, Eye, Share2, Bookmark, ThumbsUp, ArrowLeft, User, CheckCircle2, XCircle, Award } from 'lucide-react';
 import { formatReadTime } from '@/lib/readTime';
 import ReviewScore from '../components/ReviewScore/ReviewScore';
+import GameInfoBox from '../components/GameInfoBox/GameInfoBox';
 import NewsCard from '../components/NewsCard/NewsCard';
 import { useNews } from '../context/NewsContext';
 import './ArticlePage.css';
@@ -151,6 +152,8 @@ export default function ArticlePage() {
             {article.excerpt && (
               <p className="article-page__lead">{article.excerpt}</p>
             )}
+
+            {article.category === 'upcoming' && <GameInfoBox info={article.gameInfo} fallbackName={article.title} />}
 
             {article.category === 'guides' && article.guideSections?.length > 0 ? (
               <div className="article-page__guide-sections">

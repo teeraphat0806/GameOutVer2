@@ -6,6 +6,7 @@ import RichEditor from '../RichEditor/RichEditor';
 import SiteStats from '../SiteStats/SiteStats';
 import TrendingEditor from '../TrendingEditor/TrendingEditor';
 import { textToHtml, htmlToText, isHtmlEmpty } from '@/lib/contentFormat';
+import { hypeColor, normalizeGameInfo } from '@/lib/gameInfo';
 import {
   Lock,
   User,
@@ -40,6 +41,7 @@ import {
   RefreshCw,
   BarChart3,
   Flame,
+  Gamepad2,
 } from 'lucide-react';
 import { useNews } from '../../context/NewsContext';
 import {
@@ -128,6 +130,8 @@ const formatTagsInput = (tags) => {
     .join(', ');
 };
 
+const EMPTY_GAME_INFO = { name: '', developer: '', releaseDate: '', platforms: '', hype: 80 };
+
 export default function Addnews() {
   const navigate = useNavigate();
   const {
@@ -169,6 +173,9 @@ export default function Addnews() {
   const [author, setAuthor] = useState('GamePulse Staff');
   // ข่าวเด่น: แสดงในสไลด์ใหญ่หน้าแรก
   const [isFeatured, setIsFeatured] = useState(false);
+  // ข้อมูลเกม (เฉพาะหมวดเกมเร็วๆ นี้) → การ์ด "เกมที่น่าจับตามอง" หน้าแรก
+  const [gameInfo, setGameInfo] = useState(EMPTY_GAME_INFO);
+  const setGameField = (field) => (e) => setGameInfo((g) => ({ ...g, [field]: e.target.value }));
 
   useEffect(() => {
     let cancelled = false;
@@ -452,6 +459,12 @@ export default function Addnews() {
     setReadTime(art.readTime ? String(art.readTime).replace(/[^0-9]/g, '') : '5');
     setTagsInput(formatTagsInput(art.tags));
     setIsFeatured(Boolean(art.featured));
+    setGameInfo({
+      ...EMPTY_GAME_INFO,
+      ...(art.gameInfo || {}),
+      platforms: (art.gameInfo?.platforms || []).join(', '),
+      hype: art.gameInfo?.hype ?? EMPTY_GAME_INFO.hype,
+    });
     setContent(art.content || '');
     setWriteMode(art.contentFormat === 'html' ? 'editor' : 'facebook');
     setEditorKey((k) => k + 1);
@@ -530,6 +543,7 @@ export default function Addnews() {
       guideSections: isGuide ? completedGuideSections : [],
       createdBy: currentStaff?.username || 'admin',
       featured: isFeatured,
+      gameInfo: category === 'upcoming' && activeTab !== 'reviews' ? normalizeGameInfo(gameInfo) : {},
     };
 
     if (activeTab === 'reviews') {
@@ -574,6 +588,7 @@ export default function Addnews() {
     setGuideSections([{ content: '', image: '' }]);
     setTagsInput('');
     setIsFeatured(false);
+    setGameInfo(EMPTY_GAME_INFO);
     setVerdict('');
     setEditReason('');
     setSuccessInfo(null);
@@ -1371,6 +1386,72 @@ export default function Addnews() {
                         max="60"
                         value={readTime}
                         onChange={(e) => setReadTime(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'news' && category === 'upcoming' && (
+                  <div className="addnews-gameinfo">
+                    <div className="addnews-gameinfo__head">
+                      <Gamepad2 size={16} />
+                      <span>ข้อมูลเกม (แสดงในการ์ด "เกมที่น่าจับตามอง" หน้าแรก กดแล้วเปิดข่าวนี้)</span>
+                    </div>
+                    <div className="addnews-row">
+                      <div className="addnews-field">
+                        <label>ชื่อเกม (บนการ์ด)</label>
+                        <input
+                          type="text"
+                          maxLength={80}
+                          value={gameInfo.name}
+                          onChange={setGameField('name')}
+                          placeholder="เช่น GTA VI (เว้นว่าง = ใช้หัวข้อข่าว)"
+                        />
+                      </div>
+                      <div className="addnews-field">
+                        <label>ผู้พัฒนา</label>
+                        <input
+                          type="text"
+                          maxLength={80}
+                          value={gameInfo.developer}
+                          onChange={setGameField('developer')}
+                          placeholder="เช่น Rockstar Games"
+                        />
+                      </div>
+                    </div>
+                    <div className="addnews-row">
+                      <div className="addnews-field">
+                        <label>กำหนดวางจำหน่าย</label>
+                        <input
+                          type="text"
+                          maxLength={40}
+                          value={gameInfo.releaseDate}
+                          onChange={setGameField('releaseDate')}
+                          placeholder="เช่น Q4 2026, 19 พ.ย. 2026 หรือ TBA"
+                        />
+                      </div>
+                      <div className="addnews-field">
+                        <label>แพลตฟอร์ม (คั่นด้วย ,)</label>
+                        <input
+                          type="text"
+                          value={gameInfo.platforms}
+                          onChange={setGameField('platforms')}
+                          placeholder="เช่น PS5, Xbox Series X/S, PC"
+                        />
+                      </div>
+                    </div>
+                    <div className="addnews-field">
+                      <label>
+                        ความน่าจับตา (Hype Level)
+                        <strong style={{ color: hypeColor(Number(gameInfo.hype)), marginLeft: 8 }}>{gameInfo.hype}%</strong>
+                      </label>
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={gameInfo.hype}
+                        onChange={setGameField('hype')}
+                        style={{ accentColor: hypeColor(Number(gameInfo.hype)) }}
                       />
                     </div>
                   </div>

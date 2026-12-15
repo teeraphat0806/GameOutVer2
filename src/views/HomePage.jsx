@@ -9,7 +9,6 @@ import GameCard from '../components/GameCard/GameCard';
 import CardCarousel from '../components/CardCarousel/CardCarousel';
 import SteamCalendar from '../components/SteamCalendar/SteamCalendar';
 import Newsletter from '../components/Newsletter/Newsletter';
-import { upcomingGames } from '../data/mockData';
 import { useNews } from '../context/NewsContext';
 import { Flame, Newspaper, Gamepad, ArrowRight, ChartBarIncreasing, Calendar } from 'lucide-react';
 import './HomePage.css';
@@ -39,6 +38,20 @@ export default function HomePage({ trending }) {
       setSearchParams({ category: catId }, { replace: false });
     }
   };
+
+  // เกมที่น่าจับตามอง = ข่าวหมวด "เกมเร็วๆ นี้" (ใหม่สุดก่อน, สูงสุด 8)
+  const upcomingGames = articles
+    .filter((a) => a.category === 'upcoming')
+    .slice(0, 8)
+    .map((a) => ({
+      id: a.id,
+      title: a.gameInfo?.name || a.title,
+      developer: a.gameInfo?.developer || '',
+      releaseDate: a.gameInfo?.releaseDate || '',
+      platforms: a.gameInfo?.platforms || [],
+      hype: a.gameInfo?.hype ?? 0,
+      image: a.image,
+    }));
 
   const filteredNews = activeCategory === 'all'
     ? articles
@@ -80,7 +93,7 @@ export default function HomePage({ trending }) {
         )}
 
         {/* Upcoming Games Section */}
-        {activeCategory === 'all' && (
+        {activeCategory === 'all' && upcomingGames.length > 0 && (
           <section className="home__upcoming container">
             <div className="home__section-header">
               <div className="home__section-title-wrapper">
@@ -96,7 +109,7 @@ export default function HomePage({ trending }) {
 
             <CardCarousel label="เกม">
               {upcomingGames.map((game, index) => (
-                <GameCard key={game.id} game={game} index={index} />
+                <GameCard key={game.id} game={game} index={index} href={`/article/${game.id}`} />
               ))}
             </CardCarousel>
           </section>

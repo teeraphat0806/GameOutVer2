@@ -1,0 +1,44 @@
+.game-info-box {
+  margin: 0 0 28px;
+  padding: 18px 20px;
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--primary-red);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+.game-info-box__name {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+.game-info-box__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px 20px;
+  margin: 0;
+}
+.game-info-box__list dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.game-info-box__list dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.game-info-box__hype { margin-top: 14px; }
+.game-info-box__hype-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+.game-info-box__hype-label span { display: inline-flex; align-items: center; gap: 4px; }
+.game-info-box__hype-track { height: 6px; border-radius: 999px; background: var(--border-color); overflow: hidden; }
+.game-info-box__hype-track span { display: block; height: 100%; border-radius: 999px; }

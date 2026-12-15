@@ -44,6 +44,8 @@ export const articles = pgTable(
     editHistory: jsonb('edit_history').notNull().default([]),
     // ข่าวเด่น: แสดงในสไลด์ใหญ่หน้าแรก
     featured: boolean('featured').notNull().default(false),
+    // ข้อมูลเกม (หมวดเกมเร็วๆ นี้): { name, developer, releaseDate, platforms[], hype }
+    gameInfo: jsonb('game_info').notNull().default({}),
     // แหล่งที่มาของบทความที่ดึงจากภายนอก (เช่น โพสต์เพจ Facebook) — null = ทีมงานเขียนเอง
     sourceType: text('source_type'),
     sourceId: text('source_id'),

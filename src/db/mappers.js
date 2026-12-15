@@ -1,4 +1,5 @@
 import { sanitizeArticleHtml } from '../lib/sanitizeHtml.js';
+import { normalizeGameInfo } from '../lib/gameInfo.js';
 
 // แปลงระหว่างแถวในฐานข้อมูล <-> object บทความที่ฝั่ง frontend ใช้ (รูปแบบเดียวกับของเดิม)
 
@@ -29,6 +30,7 @@ export function rowToArticle(row) {
     lastEditedBy: row.lastEditedBy || null,
     editHistory: Array.isArray(row.editHistory) ? row.editHistory : [],
     featured: Boolean(row.featured),
+    gameInfo: normalizeGameInfo(row.gameInfo),
     ...(row.sourceUrl ? { sourceType: row.sourceType, sourceUrl: row.sourceUrl } : {}),
   };
 }
@@ -69,6 +71,7 @@ export function articleToRow(article) {
     lastEditedBy: article.lastEditedBy || null,
     editHistory: Array.isArray(article.editHistory) ? article.editHistory : [],
     featured: Boolean(article.featured),
+    gameInfo: article.category === 'upcoming' ? normalizeGameInfo(article.gameInfo) : {},
   };
 }
 
