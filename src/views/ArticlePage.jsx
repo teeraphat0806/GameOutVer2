@@ -2,7 +2,8 @@
 
 import { useState, useCallback } from 'react';
 import { useParams, Link, useLocation, useNavigate } from '@/lib/router';
-import { Clock, Eye, MessageCircle, Share2, Bookmark, ThumbsUp, ArrowLeft, User, CheckCircle2, XCircle, Award } from 'lucide-react';
+import { Clock, Eye, Share2, Bookmark, ThumbsUp, ArrowLeft, User, CheckCircle2, XCircle, Award } from 'lucide-react';
+import { formatReadTime } from '@/lib/readTime';
 import ReviewScore from '../components/ReviewScore/ReviewScore';
 import NewsCard from '../components/NewsCard/NewsCard';
 import { useNews } from '../context/NewsContext';
@@ -114,9 +115,8 @@ export default function ArticlePage() {
               </div>
 
               <div className="article-page__stats">
-                <span><Clock size={14} /> {article.readTime || '5 นาที'}</span>
+                <span><Clock size={14} /> {formatReadTime(article.readTime)}</span>
                 <span><Eye size={14} /> {(article.views || 0).toLocaleString()}</span>
-                <span><MessageCircle size={14} /> {article.comments || 0}</span>
               </div>
             </div>
 

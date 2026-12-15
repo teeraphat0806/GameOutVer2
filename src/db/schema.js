@@ -1,5 +1,7 @@
 import {
   bigint,
+  date,
+  primaryKey,
   index,
   integer,
   jsonb,
@@ -83,4 +85,27 @@ export const users = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex('users_email_unique').on(t.email)]
+);
+
+// ยอดเข้าชมรายวันแยกตามหน้า (วันตามเวลาไทย)
+export const pageViews = pgTable(
+  'page_views',
+  {
+    day: date('day').notNull(),
+    path: text('path').notNull(),
+    views: integer('views').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.path] }), index('idx_page_views_day').on(t.day)]
+);
+
+// ผู้เข้าชมไม่ซ้ำรายวัน: visitor_id เป็นรหัสสุ่มในคุกกี้ ไม่เก็บ IP หรือข้อมูลส่วนตัว
+export const dailyVisitors = pgTable(
+  'daily_visitors',
+  {
+    day: date('day').notNull(),
+    visitorId: text('visitor_id').notNull(),
+    firstPath: text('first_path').notNull().default('/'),
+    pages: integer('pages').notNull().default(1),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.visitorId] })]
 );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar/Navbar';
 import Footer from '@/components/Footer/Footer';
@@ -13,6 +13,26 @@ function ScrollToTop() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
+}
+
+// นับยอดเข้าชมทุกครั้งที่เปิดหน้าใหม่ (รวมการเปลี่ยนหน้าภายในเว็บ)
+function PageViewTracker() {
+  const pathname = usePathname();
+  const lastTracked = useRef('');
+
+  useEffect(() => {
+    // กันนับซ้ำจาก effect ที่รันสองรอบตอน dev (Strict Mode)
+    if (!pathname || lastTracked.current === pathname) return;
+    lastTracked.current = pathname;
+    fetch('/api/track', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: pathname }),
+      keepalive: true,
+    }).catch(() => {});
   }, [pathname]);
 
   return null;
@@ -44,6 +64,7 @@ export default function ClientShell({ children, initialArticles, initialDbError 
   return (
     <NewsProvider initialArticles={initialArticles} initialDbError={initialDbError}>
       <ScrollToTop />
+      <PageViewTracker />
       <StaffKeyboardShortcut />
       <div className="app-wrapper">
         <Navbar isDark={isDark} toggleDark={toggleDark} />

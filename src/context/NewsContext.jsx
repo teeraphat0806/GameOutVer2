@@ -16,6 +16,7 @@ import {
   subscribeAuthChanges,
 } from '../services/apiDb';
 import { htmlToText } from '@/lib/contentFormat';
+import { formatReadTime } from '@/lib/readTime';
 
 // ข้อความล้วนของเนื้อหา (ใช้เก็บใน log)
 const plainContent = (article) =>
@@ -187,7 +188,7 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
       views: 1,
       comments: 0,
       author: newArticle.author || 'GamePulse Staff',
-      readTime: newArticle.readTime ? `${newArticle.readTime} นาที` : '5 นาที',
+      readTime: formatReadTime(newArticle.readTime),
       createdBy: newArticle.createdBy || 'admin',
       editHistory: [],
     };
@@ -243,6 +244,7 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
     const updatedArticleResult = {
       ...existingArticle,
       ...updatedData,
+      readTime: formatReadTime(updatedData.readTime ?? existingArticle.readTime),
       id: numId,
       lastEditedAt: now.toISOString(),
       lastEditedDisplay: thaiDateTime,

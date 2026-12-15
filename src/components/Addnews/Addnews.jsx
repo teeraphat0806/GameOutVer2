@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from '@/lib/router';
 import RichEditor from '../RichEditor/RichEditor';
+import SiteStats from '../SiteStats/SiteStats';
 import { textToHtml, htmlToText, isHtmlEmpty } from '@/lib/contentFormat';
 import {
   Lock,
@@ -35,7 +36,8 @@ import {
   FileCheck2,
   Filter,
   Database,
-  RefreshCw
+  RefreshCw,
+  BarChart3,
 } from 'lucide-react';
 import { useNews } from '../../context/NewsContext';
 import {
@@ -734,7 +736,7 @@ export default function Addnews() {
           </div>
 
           <div className="addnews-header__actions">
-            {activeTab !== 'history' && (
+            {activeTab !== 'history' && activeTab !== 'stats' && (
               <button
                 type="button"
                 className={`addnews-preview-toggle ${showPreview ? 'active' : ''}`}
@@ -789,7 +791,7 @@ export default function Addnews() {
           </div>
         )}
 
-        {/* แท็บหลัก 3 แท็บ: เพิ่มข่าวสาร | รีวิวเกม | ประวัติและการแก้ไข */}
+        {/* แท็บหลัก: เพิ่มข่าวสาร | รีวิวเกม | ประวัติและการแก้ไข | สถิติผู้เข้าชม */}
         <div className="addnews-tabs">
           <button
             type="button"
@@ -835,12 +837,26 @@ export default function Addnews() {
               <span className="addnews-tab__sub">เลือกวัน/เดือน ปฏิทิน และดูประวัติแก้ไข</span>
             </div>
           </button>
+
+          <button
+            type="button"
+            className={`addnews-tab ${activeTab === 'stats' ? 'addnews-tab--active' : ''}`}
+            onClick={() => setActiveTab('stats')}
+          >
+            <BarChart3 size={20} />
+            <div className="addnews-tab__text">
+              <span className="addnews-tab__name">4. สถิติผู้เข้าชม</span>
+              <span className="addnews-tab__sub">ยอดคนเข้าเว็บรายวัน และหน้ายอดนิยม</span>
+            </div>
+          </button>
         </div>
 
         {/* -----------------------------------------------------------
             กรณีแท็บ 3: หน้าประวัติบทความของนักเขียน (History & Revision)
            ----------------------------------------------------------- */}
-        {activeTab === 'history' ? (
+        {activeTab === 'stats' ? (
+          <SiteStats />
+        ) : activeTab === 'history' ? (
           <div className="addnews-history-section">
             {/* กล่องตัวกรองและปฏิทิน (Filter & Calendar Toolbar) */}
             <div className="addnews-history-toolbar">

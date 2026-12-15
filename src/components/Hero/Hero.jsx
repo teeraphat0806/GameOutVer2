@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from '@/lib/router';
 import { ChevronLeft, ChevronRight, Clock, Eye, MessageCircle, Play } from 'lucide-react';
+import { formatReadTime } from '@/lib/readTime';
 import { featuredNews } from '../../data/mockData';
 import './Hero.css';
 
@@ -50,7 +51,7 @@ export default function Hero() {
             <div className="hero__meta">
               <span className="hero__meta-item">
                 <Clock size={14} />
-                {article.readTime}
+                {formatReadTime(article.readTime)}
               </span>
               <span className="hero__meta-item">
                 <Eye size={14} />

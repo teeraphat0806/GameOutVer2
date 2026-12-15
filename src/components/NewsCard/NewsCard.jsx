@@ -3,6 +3,7 @@
 import { Link, useLocation } from '@/lib/router';
 import { Clock, Eye, MessageCircle, Bookmark, Share2 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { formatReadTime } from '@/lib/readTime';
 import './NewsCard.css';
 
 export default function NewsCard({ article, index = 0, variant = 'default' }) {
@@ -65,7 +66,7 @@ export default function NewsCard({ article, index = 0, variant = 'default' }) {
             <div className="news-card__meta">
               <span className="news-card__meta-item">
                 <Clock size={13} />
-                {article.readTime}
+                {formatReadTime(article.readTime)}
               </span>
               <span className="news-card__meta-item">
                 <Eye size={13} />
