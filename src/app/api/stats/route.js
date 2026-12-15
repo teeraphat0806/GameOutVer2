@@ -9,9 +9,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const rows = (result) => (Array.isArray(result) ? result : result?.rows || []);
 
 // สรุปยอดเข้าชมเว็บ (ทีมงานเท่านั้น)
+// ยอดรวม = ยอดที่เว็บนับเอง (page_views/daily_visitors) + ยอดที่นำเข้าจาก CSV (stats_imports)
 export async function GET(request) {
   return withStaff(async () => {
-    const days = Math.min(90, Math.max(7, Number(request.nextUrl.searchParams.get('days')) || 30));
+    const days = Math.min(366, Math.max(7, Number(request.nextUrl.searchParams.get('days')) || 30));
     const now = new Date();
     const today = thaiDay(now);
     const yesterday = thaiDay(new Date(now.getTime() - DAY_MS));
@@ -25,7 +26,10 @@ export async function GET(request) {
         select coalesce(sum(views), 0)::int as views from page_views where day between ${from} and ${to}`));
       const [u] = rows(await db.execute(sql`
         select count(distinct visitor_id)::int as visitors from daily_visitors where day between ${from} and ${to}`));
-      return { views: v?.views || 0, visitors: u?.visitors || 0 };
+      const [im] = rows(await db.execute(sql`
+        select coalesce(sum(views), 0)::int as views, coalesce(sum(visitors), 0)::int as visitors
+        from stats_imports where day between ${from} and ${to}`));
+      return { views: (v?.views || 0) + (im?.views || 0), visitors: (u?.visitors || 0) + (im?.visitors || 0) };
     };
 
     const todayStats = await summarize(today, today);
@@ -41,8 +45,16 @@ export async function GET(request) {
       select day::text as day, count(*)::int as visitors
       from daily_visitors where day between ${fromRange} and ${today} group by day`));
 
+    const dailyImports = rows(await db.execute(sql`
+      select day::text as day, sum(views)::int as views, sum(visitors)::int as visitors
+      from stats_imports where day between ${fromRange} and ${today} group by day`));
+
     const viewsByDay = new Map(dailyViews.map((r) => [r.day, r.views]));
     const visitorsByDay = new Map(dailyVisitors.map((r) => [r.day, r.visitors]));
+    for (const r of dailyImports) {
+      viewsByDay.set(r.day, (viewsByDay.get(r.day) || 0) + r.views);
+      visitorsByDay.set(r.day, (visitorsByDay.get(r.day) || 0) + r.visitors);
+    }
     const daily = Array.from({ length: days }, (_, i) => {
       const day = thaiDay(new Date(now.getTime() - (days - 1 - i) * DAY_MS));
       return { day, views: viewsByDay.get(day) || 0, visitors: visitorsByDay.get(day) || 0 };
@@ -50,16 +62,26 @@ export async function GET(request) {
 
     const topPages = rows(await db.execute(sql`
       select pv.path, sum(pv.views)::int as views, max(a.title) as title
-      from page_views pv
+      from (
+        select path, views from page_views where day between ${fromRange} and ${today}
+        union all
+        select path, views from stats_imports where day between ${fromRange} and ${today}
+      ) pv
       left join articles a
         on pv.path ~ '^/article/[0-9]+$' and a.id = substring(pv.path from '[0-9]+$')::bigint
-      where pv.day between ${fromRange} and ${today}
       group by pv.path
+      having sum(pv.views) > 0
       order by views desc
       limit 10`));
 
+    const [imported] = rows(await db.execute(sql`
+      select count(*)::int as rows, min(day)::text as "from", max(day)::text as "to",
+             coalesce(sum(views), 0)::int as views
+      from stats_imports`));
+
     return json({
       days,
+      imported,
       today: todayStats,
       yesterday: yesterdayStats,
       last7,

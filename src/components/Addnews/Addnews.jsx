@@ -855,7 +855,7 @@ export default function Addnews() {
             กรณีแท็บ 3: หน้าประวัติบทความของนักเขียน (History & Revision)
            ----------------------------------------------------------- */}
         {activeTab === 'stats' ? (
-          <SiteStats />
+          <SiteStats canImport={currentStaff?.roleKey === 'admin' || currentStaff?.roleKey === 'editor'} />
         ) : activeTab === 'history' ? (
           <div className="addnews-history-section">
             {/* กล่องตัวกรองและปฏิทิน (Filter & Calendar Toolbar) */}

@@ -3,28 +3,13 @@ import { NextResponse } from 'next/server';
 import { sql } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { thaiDay } from '@/lib/thaiDay';
+import { normalizeStatsPath } from '@/lib/statsPath';
 
 export const dynamic = 'force-dynamic';
 
 const VISITOR_COOKIE = 'go_vid';
-const STAFF_PATHS = ['/add-news', '/addnews', '/admin', '/staff'];
 const ONE_YEAR = 60 * 60 * 24 * 365;
 const BOT_PATTERN = /bot|crawl|spider|slurp|facebookexternalhit|preview|monitor|headless|lighthouse|curl|wget|python|axios|node-fetch/i;
-
-function normalizePath(raw) {
-  if (typeof raw !== 'string' || !raw.startsWith('/')) return null;
-  let path = raw.split(/[?#]/)[0];
-  try {
-    path = decodeURIComponent(path);
-  } catch {
-    // คง path เดิมถ้าถอดรหัสไม่ได้
-  }
-  if (path.length > 1) path = path.replace(/\/+$/, '');
-  if (path.startsWith('/api') || path.startsWith('/_next')) return null;
-  // หน้าหลังบ้านของทีมงานไม่นับเป็นผู้เข้าชม
-  if (STAFF_PATHS.some((p) => path === p || path.startsWith(`${p}/`))) return null;
-  return path.slice(0, 200) || '/';
-}
 
 // นับยอดเข้าชม 1 ครั้งต่อการเปิดหน้า (เรียกจาก PageViewTracker ฝั่งหน้าเว็บ)
 export async function POST(request) {
@@ -39,7 +24,7 @@ export async function POST(request) {
   } catch {
     return response;
   }
-  const path = normalizePath(body?.path);
+  const path = normalizeStatsPath(body?.path);
   if (!path) return response;
 
   let visitorId = request.cookies.get(VISITOR_COOKIE)?.value;

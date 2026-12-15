@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BarChart3, RefreshCw, Users, Eye, CalendarDays, TrendingUp } from 'lucide-react';
 import { categories } from '@/data/mockData';
+import CsvImport from './CsvImport';
 import './SiteStats.css';
 
-const RANGES = [7, 30, 90];
+const RANGES = [7, 30, 90, 365];
 const nf = (n) => Number(n || 0).toLocaleString('th-TH');
 const dayLabel = (day, opts) =>
   new Date(`${day}T00:00:00+07:00`).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', ...opts });
@@ -27,7 +28,7 @@ function pathLabel(row) {
 }
 
 // สรุปยอดเข้าชมเว็บสำหรับทีมงาน (ข้อมูลจาก /api/stats)
-export default function SiteStats() {
+export default function SiteStats({ canImport = false }) {
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -57,7 +58,7 @@ export default function SiteStats() {
 
   const daily = data?.daily || [];
   const max = Math.max(1, ...daily.map((d) => d.views));
-  const tickStep = days <= 7 ? 1 : days <= 30 ? 5 : 15;
+  const tickStep = days <= 7 ? 1 : days <= 30 ? 5 : days <= 90 ? 15 : 60;
 
   const tiles = data
     ? [
@@ -131,7 +132,7 @@ export default function SiteStats() {
                 </div>
                 <div className="site-stats__plot">
                   <div className="site-stats__grid"><i /><i /><i /></div>
-                  <div className="site-stats__bars" style={{ gridTemplateColumns: `repeat(${daily.length}, minmax(0, 1fr))` }}>
+                  <div className={`site-stats__bars ${daily.length > 120 ? 'site-stats__bars--dense' : ''}`} style={{ gridTemplateColumns: `repeat(${daily.length}, minmax(0, 1fr))` }}>
                     {daily.map((d, i) => (
                       <div
                         key={d.day}
@@ -184,6 +185,8 @@ export default function SiteStats() {
               </ol>
             )}
           </div>
+
+          {canImport && <CsvImport imported={data.imported} onImported={() => load(days)} />}
         </>
       )}
 

@@ -109,3 +109,17 @@ export const dailyVisitors = pgTable(
   },
   (t) => [primaryKey({ columns: [t.day, t.visitorId] })]
 );
+
+// ยอดเข้าชมที่นำเข้าจากไฟล์ CSV (เช่น ข้อมูลย้อนหลังจากระบบเดิม) แยกจากยอดที่เว็บนับเอง
+// นำเข้าไฟล์เดิมซ้ำจะเขียนทับวัน/หน้าเดิม ไม่บวกซ้ำ
+export const statsImports = pgTable(
+  'stats_imports',
+  {
+    day: date('day').notNull(),
+    path: text('path').notNull().default('/'),
+    views: integer('views').notNull().default(0),
+    visitors: integer('visitors').notNull().default(0),
+    importedAt: timestamp('imported_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.path] })]
+);
