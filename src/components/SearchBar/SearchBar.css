@@ -37,6 +37,12 @@
   font-family: inherit;
 }
 
+/* กรอบโฟกัสอยู่ที่กล่องด้านนอกแล้ว (focus-within) ไม่ต้องมีกรอบเหลี่ยมซ้อนที่ช่องพิมพ์ */
+.search-bar__input:focus,
+.search-bar__input:focus-visible {
+  outline: none;
+}
+
 .search-bar__input::placeholder {
   color: var(--text-muted);
 }

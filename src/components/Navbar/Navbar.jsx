@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from '@/lib/router';
-import { Search, Menu, X, Moon, Sun, Gamepad2, Bell, User } from 'lucide-react';
+import { Search, Menu, X, Moon, Sun, Gamepad2, User } from 'lucide-react';
 import SearchBar from '../SearchBar/SearchBar';
 import './Navbar.css';
 
@@ -77,11 +77,6 @@ export default function Navbar({ isDark, toggleDark }) {
               aria-label="เปลี่ยนธีม"
             >
               {isDark ? <Sun size={20} /> : <Moon size={20} />}
-            </button>
-
-            <button className="navbar__action-btn navbar__notification-btn" aria-label="การแจ้งเตือน">
-              <Bell size={20} />
-              <span className="navbar__notification-badge">3</span>
             </button>
 
             <button className="navbar__action-btn navbar__user-btn" aria-label="โปรไฟล์">
