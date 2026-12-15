@@ -1,4 +1,4 @@
-// ข้อมูลเกมของบทความหมวด "เกมเร็วๆ นี้" (แสดงในการ์ด "เกมที่น่าจับตามอง")
+// ข้อมูลเกมของบทความ (watch = แสดงในการ์ด "เกมที่น่าจับตามอง" หน้าแรก)
 
 const clean = (v, max) => String(v ?? '').trim().slice(0, max);
 
@@ -10,6 +10,7 @@ export function normalizeGameInfo(input) {
     .slice(0, 10);
   const hypeNum = Math.round(Number(info.hype));
   return {
+    watch: info.watch === true,
     name: clean(info.name, 80),
     developer: clean(info.developer, 80),
     releaseDate: clean(info.releaseDate, 40),

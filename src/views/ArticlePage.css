@@ -258,6 +258,9 @@
   font-size: 1.05rem;
   line-height: 1.8;
   color: var(--text-secondary);
+  /* ตัดบรรทัดคำยาวที่ไม่มีช่องว่าง (เช่น URL) ไม่ให้ล้นออกนอกกรอบ */
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .article-page__body p {

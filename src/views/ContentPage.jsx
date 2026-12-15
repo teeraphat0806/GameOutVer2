@@ -14,8 +14,8 @@ const contentSections = [
 ];
 
 export default function ContentPage() {
-  const { articles, featured } = useNews();
-  const allArticles = [...featured, ...articles];
+  const { articles } = useNews();
+  const allArticles = articles;
 
   return (
     <main className="content-page">

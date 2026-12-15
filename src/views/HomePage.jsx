@@ -39,9 +39,9 @@ export default function HomePage({ trending }) {
     }
   };
 
-  // เกมที่น่าจับตามอง = ข่าวหมวด "เกมเร็วๆ นี้" (ใหม่สุดก่อน, สูงสุด 8)
+  // เกมที่น่าจับตามอง = ข่าวที่เปิดสวิตช์ในฟอร์ม (ใหม่สุดก่อน, สูงสุด 8)
   const upcomingGames = articles
-    .filter((a) => a.category === 'upcoming')
+    .filter((a) => a.gameInfo?.watch)
     .slice(0, 8)
     .map((a) => ({
       id: a.id,

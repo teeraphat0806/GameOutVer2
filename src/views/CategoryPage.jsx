@@ -26,8 +26,8 @@ export default function CategoryPage() {
   const config = categoryConfig[category] || { title: 'บทความ', icon: Newspaper, desc: '' };
   const CategoryIcon = config.icon;
 
-  const { articles, featured } = useNews();
-  const allArticles = useMemo(() => [...featured, ...articles], [featured, articles]);
+  const { articles } = useNews();
+  const allArticles = articles;
 
   const filteredArticles = useMemo(() => {
     let list = allArticles.filter((a) => a.category === category);

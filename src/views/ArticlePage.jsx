@@ -153,7 +153,7 @@ export default function ArticlePage() {
               <p className="article-page__lead">{article.excerpt}</p>
             )}
 
-            {article.category === 'upcoming' && <GameInfoBox info={article.gameInfo} fallbackName={article.title} />}
+            {(article.gameInfo?.watch || article.category === 'upcoming') && <GameInfoBox info={article.gameInfo} fallbackName={article.title} />}
 
             {article.category === 'guides' && article.guideSections?.length > 0 ? (
               <div className="article-page__guide-sections">

@@ -11,11 +11,11 @@ const normalizeTag = (value) => value.trim().replace(/^#+/, '').toLocaleLowerCas
 
 export default function TagPage() {
   const { tag = '' } = useParams();
-  const { articles, featured } = useNews();
+  const { articles } = useNews();
   const normalizedTag = normalizeTag(tag);
 
   const matchingArticles = useMemo(() => (
-    [...featured, ...articles]
+    articles
       .filter((article) =>
         Array.isArray(article.tags) &&
         article.tags.some((articleTag) =>
@@ -23,7 +23,7 @@ export default function TagPage() {
         )
       )
       .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
-  ), [articles, featured, normalizedTag]);
+  ), [articles, normalizedTag]);
 
   return (
     <main className="category-page">

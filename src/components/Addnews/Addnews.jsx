@@ -130,7 +130,7 @@ const formatTagsInput = (tags) => {
     .join(', ');
 };
 
-const EMPTY_GAME_INFO = { name: '', developer: '', releaseDate: '', platforms: '', hype: 80 };
+const EMPTY_GAME_INFO = { watch: false, name: '', developer: '', releaseDate: '', platforms: '', hype: 80 };
 
 export default function Addnews() {
   const navigate = useNavigate();
@@ -146,6 +146,7 @@ export default function Addnews() {
     featured,
   } = useNews();
   const featuredCount = featured.length;
+  const watchCount = articles.filter((a) => a.gameInfo?.watch).length;
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   // สถานะการเข้าสู่ระบบของทีมงาน (ตรวจสอบผ่าน Auth.js Session — ไม่เก็บรหัสผ่านในเบราว์เซอร์)
@@ -543,7 +544,7 @@ export default function Addnews() {
       guideSections: isGuide ? completedGuideSections : [],
       createdBy: currentStaff?.username || 'admin',
       featured: isFeatured,
-      gameInfo: category === 'upcoming' && activeTab !== 'reviews' ? normalizeGameInfo(gameInfo) : {},
+      gameInfo: normalizeGameInfo(gameInfo),
     };
 
     if (activeTab === 'reviews') {
@@ -1391,72 +1392,6 @@ export default function Addnews() {
                   </div>
                 )}
 
-                {activeTab === 'news' && category === 'upcoming' && (
-                  <div className="addnews-gameinfo">
-                    <div className="addnews-gameinfo__head">
-                      <Gamepad2 size={16} />
-                      <span>ข้อมูลเกม (แสดงในการ์ด "เกมที่น่าจับตามอง" หน้าแรก กดแล้วเปิดข่าวนี้)</span>
-                    </div>
-                    <div className="addnews-row">
-                      <div className="addnews-field">
-                        <label>ชื่อเกม (บนการ์ด)</label>
-                        <input
-                          type="text"
-                          maxLength={80}
-                          value={gameInfo.name}
-                          onChange={setGameField('name')}
-                          placeholder="เช่น GTA VI (เว้นว่าง = ใช้หัวข้อข่าว)"
-                        />
-                      </div>
-                      <div className="addnews-field">
-                        <label>ผู้พัฒนา</label>
-                        <input
-                          type="text"
-                          maxLength={80}
-                          value={gameInfo.developer}
-                          onChange={setGameField('developer')}
-                          placeholder="เช่น Rockstar Games"
-                        />
-                      </div>
-                    </div>
-                    <div className="addnews-row">
-                      <div className="addnews-field">
-                        <label>กำหนดวางจำหน่าย</label>
-                        <input
-                          type="text"
-                          maxLength={40}
-                          value={gameInfo.releaseDate}
-                          onChange={setGameField('releaseDate')}
-                          placeholder="เช่น Q4 2026, 19 พ.ย. 2026 หรือ TBA"
-                        />
-                      </div>
-                      <div className="addnews-field">
-                        <label>แพลตฟอร์ม (คั่นด้วย ,)</label>
-                        <input
-                          type="text"
-                          value={gameInfo.platforms}
-                          onChange={setGameField('platforms')}
-                          placeholder="เช่น PS5, Xbox Series X/S, PC"
-                        />
-                      </div>
-                    </div>
-                    <div className="addnews-field">
-                      <label>
-                        ความน่าจับตา (Hype Level)
-                        <strong style={{ color: hypeColor(Number(gameInfo.hype)), marginLeft: 8 }}>{gameInfo.hype}%</strong>
-                      </label>
-                      <input
-                        type="range"
-                        min="0"
-                        max="100"
-                        value={gameInfo.hype}
-                        onChange={setGameField('hype')}
-                        style={{ accentColor: hypeColor(Number(gameInfo.hype)) }}
-                      />
-                    </div>
-                  </div>
-                )}
-
                 <div className="addnews-field">
                   <label>
                     คำโปรยสรุปสั้น (Excerpt) <span className="required">*</span>
@@ -1610,6 +1545,93 @@ export default function Addnews() {
                     </small>
                   </span>
                 </label>
+
+                {/* เกมที่น่าจับตามอง: การ์ดเกมหน้าแรก */}
+                <label className={`addnews-featured ${gameInfo.watch ? 'addnews-featured--on' : ''}`}>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={gameInfo.watch}
+                    onChange={(e) => setGameInfo((g) => ({ ...g, watch: e.target.checked }))}
+                  />
+                  <span className="addnews-featured__switch" aria-hidden="true" />
+                  <span className="addnews-featured__text">
+                    <strong>
+                      <Gamepad2 size={15} /> แสดงใน &quot;เกมที่น่าจับตามอง&quot;
+                    </strong>
+                    <small>
+                      การ์ดเกมหน้าแรก (สูงสุด 8 ข่าว เรียงจากใหม่สุด)
+                      {watchCount > 0 && ` · ตอนนี้มี ${watchCount} ข่าว`}
+                    </small>
+                  </span>
+                </label>
+
+                {gameInfo.watch && (
+                  <div className="addnews-gameinfo">
+                    <div className="addnews-gameinfo__head">
+                      <Gamepad2 size={16} />
+                      <span>ข้อมูลเกมบนการ์ด (กดการ์ดแล้วเปิดข่าวนี้)</span>
+                    </div>
+                    <div className="addnews-row">
+                      <div className="addnews-field">
+                        <label>ชื่อเกม (บนการ์ด)</label>
+                        <input
+                          type="text"
+                          maxLength={80}
+                          value={gameInfo.name}
+                          onChange={setGameField('name')}
+                          placeholder="เช่น GTA VI (เว้นว่าง = ใช้หัวข้อข่าว)"
+                        />
+                      </div>
+                      <div className="addnews-field">
+                        <label>ผู้พัฒนา</label>
+                        <input
+                          type="text"
+                          maxLength={80}
+                          value={gameInfo.developer}
+                          onChange={setGameField('developer')}
+                          placeholder="เช่น Rockstar Games"
+                        />
+                      </div>
+                    </div>
+                    <div className="addnews-row">
+                      <div className="addnews-field">
+                        <label>กำหนดวางจำหน่าย</label>
+                        <input
+                          type="text"
+                          maxLength={40}
+                          value={gameInfo.releaseDate}
+                          onChange={setGameField('releaseDate')}
+                          placeholder="เช่น Q4 2026, 19 พ.ย. 2026 หรือ TBA"
+                        />
+                      </div>
+                      <div className="addnews-field">
+                        <label>แพลตฟอร์ม (คั่นด้วย ,)</label>
+                        <input
+                          type="text"
+                          value={gameInfo.platforms}
+                          onChange={setGameField('platforms')}
+                          placeholder="เช่น PS5, Xbox Series X/S, PC"
+                        />
+                      </div>
+                    </div>
+                    <div className="addnews-field">
+                      <label>
+                        ความน่าจับตา (Hype Level)
+                        <strong style={{ color: hypeColor(Number(gameInfo.hype)), marginLeft: 8 }}>{gameInfo.hype}%</strong>
+                      </label>
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={gameInfo.hype}
+                        onChange={setGameField('hype')}
+                        style={{ accentColor: hypeColor(Number(gameInfo.hype)) }}
+                      />
+                    </div>
+                  </div>
+                )}
+
 
                 {/* ฟิลด์ระบุเหตุผลการแก้ไข (แสดงเฉพาะตอนอยู่ในโหมดแก้ไข) */}
                 {editingArticleId && (

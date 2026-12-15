@@ -71,7 +71,7 @@ export function articleToRow(article) {
     lastEditedBy: article.lastEditedBy || null,
     editHistory: Array.isArray(article.editHistory) ? article.editHistory : [],
     featured: Boolean(article.featured),
-    gameInfo: article.category === 'upcoming' ? normalizeGameInfo(article.gameInfo) : {},
+    gameInfo: normalizeGameInfo(article.gameInfo),
   };
 }
 
