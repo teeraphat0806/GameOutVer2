@@ -244,12 +244,12 @@ export default function Addnews() {
     if (!currentStaff) return [];
 
     return articles.filter((art) => {
-      // ตรวจสอบว่าเป็นบทความของนักเขียนคนนี้หรือไม่
-      // (เปรียบเทียบจาก createdBy หรือชื่อผู้เขียน หรือถ้าเป็น admin สามารถดูทั้งหมดได้)
+      // ผู้ดูแลระบบและบรรณาธิการเห็น/แก้ได้ทุกบทความ ทีมงานทั่วไปเห็นเฉพาะของตัวเอง
+      const canSeeAll = currentStaff.roleKey === 'admin' || currentStaff.roleKey === 'editor';
       const isOwner =
+        canSeeAll ||
         art.createdBy === currentStaff.username ||
-        (art.author && art.author.toLowerCase().includes(currentStaff.username.toLowerCase())) ||
-        currentStaff.username === 'admin';
+        (art.author && art.author.toLowerCase().includes(currentStaff.username.toLowerCase()));
 
       if (!isOwner) return false;
 
