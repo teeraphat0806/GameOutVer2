@@ -61,7 +61,7 @@ export default function HomePage() {
             <h2 className="home__section-title">หมวดหมู่</h2>
           </div>
           <a href="#news-section" className="home__view-all">
-            ดูทั้งหมด ({articles.length})
+            ดูทั้งหมด ({filteredNews.length})
             <ArrowRight size={16} />
           </a>
         </div>

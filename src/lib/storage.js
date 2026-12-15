@@ -26,7 +26,10 @@ function getClient() {
     client = new S3Client({
       region: e.region,
       endpoint: e.endpoint,
-      forcePathStyle: process.env.BUCKET_FORCE_PATH_STYLE === 'true',
+      // MinIO และ S3 ที่ตั้ง endpoint เอง ต้องใช้แบบ path (โดเมน/ชื่อ-bucket/ไฟล์)
+      // ถ้าใช้แบบ subdomain (ชื่อ-bucket.โดเมน) ใบรับรอง SSL ของ Railway จะไม่ครอบคลุม
+      // ปิดได้ด้วย BUCKET_FORCE_PATH_STYLE=false
+      forcePathStyle: process.env.BUCKET_FORCE_PATH_STYLE !== 'false',
       credentials: { accessKeyId: e.accessKeyId, secretAccessKey: e.secretAccessKey },
     });
   }
