@@ -36,6 +36,13 @@
       "when": 1797323587473,
       "tag": "0004_stats_imports",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797324154676,
+      "tag": "0005_trending_topics",
+      "breakpoints": true
     }
   ]
 }

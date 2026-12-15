@@ -78,3 +78,26 @@ html.dark .trending-bar {
   font-size: 0.7rem;
   color: rgba(255, 255, 255, 0.4);
 }
+
+/* หยุดวิ่งตอนชี้เมาส์หรือกด Tab เข้ามา เพื่อให้กดลิงก์ได้ง่าย */
+.trending-bar__scroll:hover .trending-bar__track,
+.trending-bar__scroll:focus-within .trending-bar__track {
+  animation-play-state: paused;
+}
+
+.trending-bar__item--static {
+  cursor: default;
+}
+
+.trending-bar__item--static:hover {
+  color: inherit !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trending-bar__track {
+    animation: none;
+  }
+  .trending-bar__scroll {
+    overflow-x: auto;
+  }
+}

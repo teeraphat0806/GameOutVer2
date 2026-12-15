@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from '@/lib/router';
 import RichEditor from '../RichEditor/RichEditor';
 import SiteStats from '../SiteStats/SiteStats';
+import TrendingEditor from '../TrendingEditor/TrendingEditor';
 import { textToHtml, htmlToText, isHtmlEmpty } from '@/lib/contentFormat';
 import {
   Lock,
@@ -38,6 +39,7 @@ import {
   Database,
   RefreshCw,
   BarChart3,
+  Flame,
 } from 'lucide-react';
 import { useNews } from '../../context/NewsContext';
 import {
@@ -736,7 +738,7 @@ export default function Addnews() {
           </div>
 
           <div className="addnews-header__actions">
-            {activeTab !== 'history' && activeTab !== 'stats' && (
+            {!['history', 'stats', 'trending'].includes(activeTab) && (
               <button
                 type="button"
                 className={`addnews-preview-toggle ${showPreview ? 'active' : ''}`}
@@ -849,12 +851,26 @@ export default function Addnews() {
               <span className="addnews-tab__sub">ยอดคนเข้าเว็บรายวัน และหน้ายอดนิยม</span>
             </div>
           </button>
+
+          <button
+            type="button"
+            className={`addnews-tab ${activeTab === 'trending' ? 'addnews-tab--active' : ''}`}
+            onClick={() => setActiveTab('trending')}
+          >
+            <Flame size={20} />
+            <div className="addnews-tab__text">
+              <span className="addnews-tab__name">5. แถบ Trending</span>
+              <span className="addnews-tab__sub">จัดอันดับเกม ยอดค้นหา และลิงก์</span>
+            </div>
+          </button>
         </div>
 
         {/* -----------------------------------------------------------
             กรณีแท็บ 3: หน้าประวัติบทความของนักเขียน (History & Revision)
            ----------------------------------------------------------- */}
-        {activeTab === 'stats' ? (
+        {activeTab === 'trending' ? (
+          <TrendingEditor />
+        ) : activeTab === 'stats' ? (
           <SiteStats canImport={currentStaff?.roleKey === 'admin' || currentStaff?.roleKey === 'editor'} />
         ) : activeTab === 'history' ? (
           <div className="addnews-history-section">

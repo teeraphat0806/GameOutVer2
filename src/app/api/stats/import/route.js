@@ -8,6 +8,8 @@ export const dynamic = 'force-dynamic';
 const MAX_ROWS = 20000;
 const MAX_COUNT = 100_000_000;
 const CAN_IMPORT = ['admin', 'editor'];
+const MISSING_TABLE = 'ฐานข้อมูลยังไม่มีตาราง stats_imports — ต้องรัน migration (npm run db:migrate) ก่อน';
+const isMissingTable = (err) => (err?.cause?.code || err?.code) === '42P01';
 
 function validDay(day) {
   if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
@@ -51,14 +53,19 @@ export async function POST(request) {
     const rows = [...merged.values()];
     const db = getDb();
     const t = schema.statsImports;
-    for (let i = 0; i < rows.length; i += 500) {
-      await db
-        .insert(t)
-        .values(rows.slice(i, i + 500))
-        .onConflictDoUpdate({
-          target: [t.day, t.path],
-          set: { views: sql`excluded.views`, visitors: sql`excluded.visitors`, importedAt: sql`now()` },
-        });
+    try {
+      for (let i = 0; i < rows.length; i += 500) {
+        await db
+          .insert(t)
+          .values(rows.slice(i, i + 500))
+          .onConflictDoUpdate({
+            target: [t.day, t.path],
+            set: { views: sql`excluded.views`, visitors: sql`excluded.visitors`, importedAt: sql`now()` },
+          });
+      }
+    } catch (err) {
+      if (isMissingTable(err)) return errorJson(MISSING_TABLE, 503);
+      throw err;
     }
 
     const days = rows.map((r) => r.day).sort();
@@ -76,7 +83,12 @@ export async function POST(request) {
 export async function DELETE() {
   return withStaff(async (staff) => {
     if (!CAN_IMPORT.includes(staff.role)) return errorJson('เฉพาะผู้ดูแลระบบหรือบรรณาธิการเท่านั้น', 403);
-    const deleted = await getDb().delete(schema.statsImports).returning({ day: schema.statsImports.day });
-    return json({ deleted: deleted.length });
+    try {
+      const deleted = await getDb().delete(schema.statsImports).returning({ day: schema.statsImports.day });
+      return json({ deleted: deleted.length });
+    } catch (err) {
+      if (isMissingTable(err)) return errorJson(MISSING_TABLE, 503);
+      throw err;
+    }
   });
 }

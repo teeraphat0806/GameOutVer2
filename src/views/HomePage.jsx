@@ -24,7 +24,7 @@ const newsSectionTitles = {
   upcoming: 'ข่าวเกมที่กำลังจะเปิดตัว',
 };
 
-export default function HomePage() {
+export default function HomePage({ trending }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeCategory = searchParams.get('category') || 'all';
 
@@ -50,7 +50,7 @@ export default function HomePage() {
       <Hero />
 
       {/* Trending Bar */}
-      <TrendingBar />
+      <TrendingBar items={trending} />
 
       {/* Main Content */}
       <div className="home__content container">

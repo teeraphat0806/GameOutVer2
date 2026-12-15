@@ -123,3 +123,17 @@ export const statsImports = pgTable(
   },
   (t) => [primaryKey({ columns: [t.day, t.path] })]
 );
+
+// แถบ Trending หน้าแรก: ลำดับ position = อันดับที่แสดง (ทีมงานลากจัดเรียงได้)
+export const trendingTopics = pgTable(
+  'trending_topics',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    name: text('name').notNull(),
+    searches: integer('searches').notNull().default(0),
+    url: text('url').notNull().default(''),
+    position: integer('position').notNull().default(0),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('idx_trending_topics_position').on(t.position)]
+);
