@@ -10,6 +10,7 @@ import {
   Gift,
   Percent,
   RefreshCw,
+  Search,
 } from 'lucide-react';
 import {
   STEAM_GENRE_CATEGORIES,
@@ -24,7 +25,7 @@ import FreeGames from './FreeGames';
 import './SteamCalendar.css';
 
 const WEEKDAYS_TH = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
-const LIST_STEP = 20;
+const LIST_STEP = 10;
 const MONTH_ONLY = 'month';
 
 const TABS = [
@@ -69,6 +70,7 @@ function ReleaseCalendar() {
   const [year, setYear] = useState(today.year);
   const [month, setMonth] = useState(today.month);
   const [category, setCategory] = useState('all');
+  const [search, setSearch] = useState('');
   const [selectedDay, setSelectedDay] = useState(null);
   const [visibleCount, setVisibleCount] = useState(LIST_STEP);
 
@@ -113,13 +115,30 @@ function ReleaseCalendar() {
   const isCurrentMonth = year === today.year && month === today.month;
 
   // เลือกวันอัตโนมัติ: วันนี้ (ถ้ามีเกม) หรือวันแรกที่ถัดไปที่มีเกม
-  const days = data.datedGamesByDay;
+  const searchTerm = search.trim().toLocaleLowerCase();
+  const days = useMemo(() => {
+    if (!searchTerm) return data.datedGamesByDay;
+    return new Map(
+      [...data.datedGamesByDay.entries()]
+        .map(([day, games]) => [
+          day,
+          games.filter((game) => game.name.toLocaleLowerCase().includes(searchTerm)),
+        ])
+        .filter(([, games]) => games.length > 0)
+    );
+  }, [data.datedGamesByDay, searchTerm]);
+  const monthOnlyGames = useMemo(
+    () => searchTerm
+      ? data.monthOnlyGames.filter((game) => game.name.toLocaleLowerCase().includes(searchTerm))
+      : data.monthOnlyGames,
+    [data.monthOnlyGames, searchTerm]
+  );
   const autoDay = useMemo(() => {
     const withGames = [...days.keys()].filter((d) => days.get(d)?.length).sort((a, b) => a - b);
-    if (!withGames.length) return data.monthOnlyGames.length ? MONTH_ONLY : null;
+    if (!withGames.length) return monthOnlyGames.length ? MONTH_ONLY : null;
     if (isCurrentMonth) return withGames.find((d) => d >= today.day) ?? withGames[withGames.length - 1];
     return withGames[0];
-  }, [days, data.monthOnlyGames.length, isCurrentMonth, today.day]);
+  }, [days, monthOnlyGames.length, isCurrentMonth, today.day]);
 
   const activeDay = selectedDay ?? autoDay;
 
@@ -146,6 +165,12 @@ function ReleaseCalendar() {
     setVisibleCount(LIST_STEP);
   };
 
+  const updateSearch = (event) => {
+    setSearch(event.target.value);
+    setSelectedDay(null);
+    setVisibleCount(LIST_STEP);
+  };
+
   const { daysInMonth, firstWeekday } = useMemo(() => getMonthCalendarMeta(year, month), [year, month]);
 
   const totalDated = useMemo(() => {
@@ -154,7 +179,7 @@ function ReleaseCalendar() {
     return total;
   }, [days]);
 
-  const games = activeDay === MONTH_ONLY ? data.monthOnlyGames : (days.get(activeDay) || []);
+  const games = activeDay === MONTH_ONLY ? monthOnlyGames : (days.get(activeDay) || []);
   const listTitle = activeDay === MONTH_ONLY
     ? `ภายใน${THAI_MONTHS[month - 1]} (ยังไม่ระบุวัน)`
     : activeDay
@@ -178,6 +203,16 @@ function ReleaseCalendar() {
         </div>
 
         <div className="gcal__toolbar-right">
+          <label className="gcal__toolbar-search">
+            <Search size={16} aria-hidden="true" />
+            <span className="gcal__sr-only">ค้นหาเกมออกใหม่</span>
+            <input
+              type="search"
+              value={search}
+              onChange={updateSearch}
+              placeholder="ค้นหาชื่อเกม..."
+            />
+          </label>
           <label className="gcal__sr-only" htmlFor="gcal-genre">หมวดหมู่เกม</label>
           <select
             id="gcal-genre"
@@ -205,7 +240,9 @@ function ReleaseCalendar() {
       <p className="gcal__summary">
         {isLoading
           ? 'กำลังโหลดรายชื่อเกมจาก Steam…'
-          : <>เดือนนี้มี <strong>{totalDated + data.monthOnlyGames.length}</strong> เกมกำหนดวางจำหน่าย · กดเลือกวันเพื่อดูรายชื่อเกม</>}
+          : searchTerm
+            ? <>พบ <strong>{totalDated + monthOnlyGames.length}</strong> เกมที่ตรงกับคำค้นหาในเดือนนี้</>
+            : <>เดือนนี้มี <strong>{totalDated + monthOnlyGames.length}</strong> เกมกำหนดวางจำหน่าย กดเลือกวันเพื่อดูรายชื่อเกม</>}
       </p>
 
       {errorMsg && <div className="gcal__error" role="alert">{errorMsg}</div>}
@@ -244,13 +281,13 @@ function ReleaseCalendar() {
             })}
           </div>
 
-          {!isLoading && data.monthOnlyGames.length > 0 && (
+          {!isLoading && monthOnlyGames.length > 0 && (
             <button
               type="button"
               className={`gcal-month__tba ${activeDay === MONTH_ONLY ? 'gcal-month__tba--active' : ''}`}
               onClick={() => pickDay(MONTH_ONLY)}
             >
-              ยังไม่ระบุวัน <span>{data.monthOnlyGames.length} เกม</span>
+              ยังไม่ระบุวัน <span>{monthOnlyGames.length} เกม</span>
             </button>
           )}
 
@@ -275,8 +312,12 @@ function ReleaseCalendar() {
           ) : games.length === 0 ? (
             <div className="gcal__empty">
               <Gamepad2 size={36} aria-hidden="true" />
-              <p>ยังไม่มีเกมที่ประกาศวางจำหน่ายใน{THAI_MONTHS[month - 1]} {year}</p>
-              <span>ลองเปลี่ยนแนวเกมหรือเลือกเดือนอื่น</span>
+              <p>
+                {searchTerm
+                  ? 'ไม่พบเกมที่ตรงกับคำค้นหาในเดือนนี้'
+                  : `ยังไม่มีเกมที่ประกาศวางจำหน่ายใน${THAI_MONTHS[month - 1]} ${year}`}
+              </p>
+              <span>{searchTerm ? 'ลองเปลี่ยนคำค้นหา' : 'ลองเปลี่ยนแนวเกมหรือเลือกเดือนอื่น'}</span>
             </div>
           ) : (
             <>

@@ -3,10 +3,38 @@
 .site-stats__head h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 1.25rem; color: var(--text-primary); }
 .site-stats__head h3 svg { color: var(--primary-red); }
 .site-stats__head p { margin: 0; color: var(--text-secondary); font-size: 0.85rem; }
-.site-stats__controls { display: flex; gap: 8px; align-items: center; }
+.site-stats__controls { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
 .site-stats__range { display: inline-flex; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 999px; padding: 3px; }
 .site-stats__range button { border: 0; background: none; color: var(--text-secondary); padding: 6px 14px; border-radius: 999px; font: inherit; font-size: 0.85rem; cursor: pointer; }
 .site-stats__range button.is-active { background: var(--primary-red); color: #fff; font-weight: 600; }
+.site-stats__calendar { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 0.82rem; }
+.site-stats__calendar select, .site-stats__calendar input {
+  height: 36px;
+  padding: 0 9px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+}
+.site-stats__calendar input { max-width: 155px; }
+.site-stats__export {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.site-stats__export:hover:not(:disabled) { border-color: var(--primary-red); color: var(--primary-red); }
+.site-stats__export:disabled { opacity: 0.55; cursor: not-allowed; }
 .site-stats__refresh { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-secondary); display: grid; place-items: center; cursor: pointer; }
 .site-stats__refresh .spin { animation: site-stats-spin 0.9s linear infinite; }
 @keyframes site-stats-spin { to { transform: rotate(360deg); } }
@@ -63,6 +91,8 @@
 @media (max-width: 480px) {
   .site-stats__tile strong { font-size: 1.5rem; }
   .site-stats__chart { height: 200px; }
+  .site-stats__controls { justify-content: flex-start; }
+  .site-stats__calendar { flex-wrap: wrap; }
   .site-stats__top li { grid-template-columns: minmax(0, 1fr) auto; }
   .site-stats__top-bar { display: none; }
 }

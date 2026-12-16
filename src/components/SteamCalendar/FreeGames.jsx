@@ -219,8 +219,8 @@ export default function FreeGames() {
     <div className="free">
       <div className="gcal__toolbar">
         <div>
-          <h2 className="gcal__month-label">เกมแจกฟรี</h2>
-          <p className="gcal__summary">กดรับก่อนหมดเวลา แล้วเกมจะอยู่ในบัญชีของคุณตลอดไป</p>
+          <h2 className="gcal__month-label free__title">เกมแจกฟรี</h2>
+          <p className="gcal__summary">ใครยังไม่ได้กดรับ รีบจัดก่อนหมดเวลานะ เกมจะเข้าคลังถาวรทันที ช้าอด</p>
         </div>
         <button
           type="button"

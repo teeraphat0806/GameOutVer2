@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { BarChart3, RefreshCw, Users, Eye, CalendarDays, TrendingUp } from 'lucide-react';
+import { BarChart3, RefreshCw, Users, Eye, CalendarDays, TrendingUp, Download } from 'lucide-react';
 import { categories } from '@/data/mockData';
+import { thaiDay } from '@/lib/thaiDay';
 import CsvImport from './CsvImport';
 import './SiteStats.css';
 
@@ -27,20 +28,49 @@ function pathLabel(row) {
   return row.path;
 }
 
+function downloadStatsCsv(data) {
+  const csv = [
+    'date,views,visitors',
+    ...data.daily.map((row) => `${row.day},${row.views},${row.visitors}`),
+  ].join('\r\n');
+  const blob = new Blob([`\uFEFF${csv}\r\n`], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `gameout-visitor-stats-${data.from}-to-${data.to}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 // สรุปยอดเข้าชมเว็บสำหรับทีมงาน (ข้อมูลจาก /api/stats)
 export default function SiteStats({ canImport = false }) {
-  const [days, setDays] = useState(30);
+  const today = thaiDay();
+  const currentMonth = today.slice(0, 7);
+  const [period, setPeriod] = useState({ type: 'days', days: 30 });
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [hover, setHover] = useState(null);
   const [showTable, setShowTable] = useState(false);
 
-  const load = useCallback(async (range) => {
+  const load = useCallback(async (selection) => {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/stats?days=${range}`, { cache: 'no-store' });
+      const params = new URLSearchParams();
+      if (selection.type === 'day') {
+        params.set('from', selection.day);
+        params.set('to', selection.day);
+      } else if (selection.type === 'month') {
+        const [year, month] = selection.month.split('-').map(Number);
+        const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        const monthEnd = `${selection.month}-${String(lastDay).padStart(2, '0')}`;
+        params.set('from', `${selection.month}-01`);
+        params.set('to', monthEnd > today ? today : monthEnd);
+      } else {
+        params.set('days', String(selection.days));
+      }
+      const res = await fetch(`/api/stats?${params.toString()}`, { cache: 'no-store' });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || `โหลดสถิติไม่สำเร็จ (${res.status})`);
       setData(json);
@@ -49,22 +79,31 @@ export default function SiteStats({ canImport = false }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [today]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- โหลดข้อมูลจาก API เมื่อเปลี่ยนช่วงวัน
-    load(days);
-  }, [days, load]);
+    load(period);
+  }, [period, load]);
 
   const daily = data?.daily || [];
   const max = Math.max(1, ...daily.map((d) => d.views));
-  const tickStep = days <= 7 ? 1 : days <= 30 ? 5 : days <= 90 ? 15 : 60;
+  const tickStep = daily.length <= 7 ? 1 : daily.length <= 31 ? 5 : daily.length <= 90 ? 15 : 60;
+  const selectedPeriodLabel = period.type === 'day'
+    ? `วันที่ ${dayLabel(period.day, { day: 'numeric', month: 'short', year: 'numeric' })}`
+    : period.type === 'month'
+      ? new Date(`${period.month}-01T00:00:00+07:00`).toLocaleDateString('th-TH', {
+          timeZone: 'Asia/Bangkok',
+          month: 'long',
+          year: 'numeric',
+        })
+      : `${data?.days || period.days} วันล่าสุด`;
 
   const tiles = data
     ? [
         { icon: <Eye size={18} />, label: 'ยอดเข้าชมวันนี้', value: data.today.views, sub: `${nf(data.today.visitors)} คน · เมื่อวาน ${nf(data.yesterday.views)}` },
         { icon: <CalendarDays size={18} />, label: '7 วันล่าสุด', value: data.last7.views, sub: `${nf(data.last7.visitors)} คน` },
-        { icon: <TrendingUp size={18} />, label: `${data.days} วันล่าสุด`, value: data.range.views, sub: `${nf(data.range.visitors)} คน` },
+        { icon: <TrendingUp size={18} />, label: selectedPeriodLabel, value: data.range.views, sub: `${nf(data.range.visitors)} คน` },
         { icon: <Users size={18} />, label: 'ทั้งหมดตั้งแต่เริ่มนับ', value: data.allTime.views, sub: `${nf(data.allTime.visitors)} คน` },
       ]
     : [];
@@ -79,12 +118,66 @@ export default function SiteStats({ canImport = false }) {
         <div className="site-stats__controls">
           <div className="site-stats__range" role="group" aria-label="ช่วงเวลา">
             {RANGES.map((r) => (
-              <button key={r} type="button" className={r === days ? 'is-active' : ''} onClick={() => setDays(r)}>
+              <button
+                key={r}
+                type="button"
+                className={period.type === 'days' && r === period.days ? 'is-active' : ''}
+                onClick={() => setPeriod({ type: 'days', days: r })}
+              >
                 {r} วัน
               </button>
             ))}
           </div>
-          <button type="button" className="site-stats__refresh" onClick={() => load(days)} aria-label="รีเฟรช" disabled={loading}>
+          <label className="site-stats__calendar">
+            <span>ดูสถิติ</span>
+            <select
+              value={period.type}
+              onChange={(e) => {
+                if (e.target.value === 'day') {
+                  setPeriod({ type: 'day', day: period.type === 'day' ? period.day : today });
+                } else if (e.target.value === 'month') {
+                  setPeriod({ type: 'month', month: period.type === 'month' ? period.month : currentMonth });
+                } else {
+                  setPeriod({ type: 'days', days: 30 });
+                }
+              }}
+            >
+              <option value="days">ช่วงวันล่าสุด</option>
+              <option value="day">รายวัน</option>
+              <option value="month">รายเดือน</option>
+            </select>
+            {period.type === 'day' && (
+              <input
+                type="date"
+                value={period.day}
+                max={today}
+                aria-label="เลือกวันที่ดูสถิติ"
+                onChange={(e) => {
+                  if (e.target.value) setPeriod({ type: 'day', day: e.target.value });
+                }}
+              />
+            )}
+            {period.type === 'month' && (
+              <input
+                type="month"
+                value={period.month}
+                max={currentMonth}
+                aria-label="เลือกเดือนที่ดูสถิติ"
+                onChange={(e) => {
+                  if (e.target.value) setPeriod({ type: 'month', month: e.target.value });
+                }}
+              />
+            )}
+          </label>
+          <button
+            type="button"
+            className="site-stats__export"
+            onClick={() => downloadStatsCsv(data)}
+            disabled={!data || loading}
+          >
+            <Download size={15} /> Export CSV
+          </button>
+          <button type="button" className="site-stats__refresh" onClick={() => load(period)} aria-label="รีเฟรช" disabled={loading}>
             <RefreshCw size={16} className={loading ? 'spin' : ''} />
           </button>
         </div>
@@ -160,7 +253,7 @@ export default function SiteStats({ canImport = false }) {
                   <div className="site-stats__xaxis" style={{ gridTemplateColumns: `repeat(${daily.length}, minmax(0, 1fr))` }}>
                     {daily.map((d, i) => (
                       <span key={d.day}>
-                        {(daily.length - 1 - i) % tickStep === 0 ? dayLabel(d.day, { day: 'numeric', month: days > 7 ? 'short' : undefined, weekday: days <= 7 ? 'short' : undefined }) : ''}
+                        {(daily.length - 1 - i) % tickStep === 0 ? dayLabel(d.day, { day: 'numeric', month: daily.length > 7 ? 'short' : undefined, weekday: daily.length <= 7 ? 'short' : undefined }) : ''}
                       </span>
                     ))}
                   </div>
@@ -186,7 +279,7 @@ export default function SiteStats({ canImport = false }) {
             )}
           </div>
 
-          {canImport && <CsvImport imported={data.imported} onImported={() => load(days)} />}
+          {canImport && <CsvImport imported={data.imported} onImported={() => load(period)} />}
         </>
       )}
 

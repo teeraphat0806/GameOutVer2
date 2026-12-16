@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { desc } from 'drizzle-orm';
 import { getDb, schema } from '@/db';
 import { rowToArticle } from '@/db/mappers';
+import { MOCK_ARTICLES } from '@/lib/mockArticles';
 import ClientShell from './ClientShell';
 import '@/styles/index.css';
 import '@/styles/App.css';
@@ -20,6 +21,9 @@ const FAVICON =
 const darkModeScript = `try{if(JSON.parse(localStorage.getItem('darkMode')))document.documentElement.classList.add('dark')}catch(e){}`;
 
 async function loadArticles() {
+  if (process.env.USE_MOCK_DB === 'true') {
+    return { articles: MOCK_ARTICLES, error: null };
+  }
   try {
     const rows = await getDb().select().from(schema.articles).orderBy(desc(schema.articles.createdAt));
     return { articles: rows.map(rowToArticle), error: null };

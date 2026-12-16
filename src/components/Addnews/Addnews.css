@@ -1178,6 +1178,116 @@
   font-size: 0.75rem;
 }
 
+.addnews-author-manager {
+  margin-top: 10px;
+  color: var(--text-primary);
+}
+
+.addnews-author-manager__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.addnews-author-manager__content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.addnews-author-manager__add,
+.addnews-author-manager__edit,
+.addnews-author-manager__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.addnews-field .addnews-author-manager__add input,
+.addnews-field .addnews-author-manager__edit input {
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+}
+
+.addnews-author-manager__add input,
+.addnews-author-manager__edit input {
+  flex: 1;
+}
+
+.addnews-author-manager button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.addnews-author-manager button:hover:not(:disabled) {
+  border-color: var(--primary-red);
+  color: var(--primary-red);
+}
+
+.addnews-author-manager button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.addnews-author-manager__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.addnews-author-manager__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.85rem;
+}
+
+.addnews-author-manager__list li > span {
+  overflow-wrap: anywhere;
+}
+
+.addnews-author-manager__status,
+.addnews-author-manager__error {
+  font-size: 0.78rem;
+}
+
+.addnews-author-manager__status {
+  color: var(--text-muted);
+}
+
+.addnews-author-manager__error {
+  color: var(--primary-red);
+}
+
 .addnews-guide-section {
   padding: 18px;
   margin-bottom: 14px;

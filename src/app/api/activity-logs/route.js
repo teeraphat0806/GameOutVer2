@@ -9,6 +9,9 @@ const ACTIONS = new Set(['create', 'update', 'delete', 'upload_image']);
 
 export async function GET(request) {
   return withStaff(async () => {
+    if (process.env.USE_MOCK_DB === 'true') {
+      return json({ logs: [] });
+    }
     const limit = Math.min(Number(new URL(request.url).searchParams.get('limit')) || 100, 500);
     const rows = await getDb()
       .select()

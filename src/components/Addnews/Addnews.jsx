@@ -6,7 +6,7 @@ import RichEditor from '../RichEditor/RichEditor';
 import SiteStats from '../SiteStats/SiteStats';
 import TrendingEditor from '../TrendingEditor/TrendingEditor';
 import { textToHtml, htmlToText, isHtmlEmpty } from '@/lib/contentFormat';
-import { hypeColor, normalizeGameInfo } from '@/lib/gameInfo';
+import { hypeColor, normalizeGameInfo, normalizeVideoUrl } from '@/lib/gameInfo';
 import {
   Lock,
   User,
@@ -16,6 +16,7 @@ import {
   Image,
   Tag,
   Clock,
+  Check,
   Plus,
   Trash2,
   Eye,
@@ -42,6 +43,7 @@ import {
   BarChart3,
   Flame,
   Gamepad2,
+  Video,
 } from 'lucide-react';
 import { useNews } from '../../context/NewsContext';
 import {
@@ -130,7 +132,22 @@ const formatTagsInput = (tags) => {
     .join(', ');
 };
 
-const EMPTY_GAME_INFO = { watch: false, name: '', developer: '', releaseDate: '', platforms: '', hype: 80 };
+const EMPTY_GAME_INFO = {
+  watch: false,
+  videoEnabled: false,
+  videoUrl: '',
+  name: '',
+  developer: '',
+  releaseDate: '',
+  platforms: '',
+  hype: 80,
+};
+
+const AUTHOR_OPTIONS_STORAGE_KEY = 'gameout-author-options';
+
+const sortAuthorOptions = (names) =>
+  [...new Set(names.map((name) => typeof name === 'string' ? name.trim() : '').filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'th'));
 
 export default function Addnews() {
   const navigate = useNavigate();
@@ -172,6 +189,16 @@ export default function Addnews() {
   const [excerpt, setExcerpt] = useState('');
   const [image, setImage] = useState(PRESET_IMAGES[0].url);
   const [author, setAuthor] = useState('GamePulse Staff');
+  const [authorOptions, setAuthorOptions] = useState([]);
+  const [isLoadingAuthorOptions, setIsLoadingAuthorOptions] = useState(true);
+  const [isAuthorOptionsReady, setIsAuthorOptionsReady] = useState(false);
+  const [authorOptionsError, setAuthorOptionsError] = useState('');
+  const [newAuthorName, setNewAuthorName] = useState('');
+  const [editingAuthor, setEditingAuthor] = useState('');
+  const [editingAuthorName, setEditingAuthorName] = useState('');
+  const authorSelectOptions = author && !authorOptions.includes(author)
+    ? [author, ...authorOptions]
+    : authorOptions;
   // ข่าวเด่น: แสดงในสไลด์ใหญ่หน้าแรก
   const [isFeatured, setIsFeatured] = useState(false);
   // ข้อมูลเกม (เฉพาะหมวดเกมเร็วๆ นี้) → การ์ด "เกมที่น่าจับตามอง" หน้าแรก
@@ -203,6 +230,39 @@ export default function Addnews() {
       unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (dbStatus.syncing || isAuthorOptionsReady) return undefined;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      let names = [];
+      try {
+        const savedNames = window.localStorage.getItem(AUTHOR_OPTIONS_STORAGE_KEY);
+        if (savedNames !== null) {
+          const parsedNames = JSON.parse(savedNames);
+          if (!Array.isArray(parsedNames)) throw new Error('ข้อมูลรายชื่อไม่ถูกต้อง');
+          names = sortAuthorOptions(parsedNames);
+        } else {
+          const existingNames = articles.map((article) => article.author);
+          names = sortAuthorOptions(['GamePulse Staff', ...existingNames]);
+          window.localStorage.setItem(AUTHOR_OPTIONS_STORAGE_KEY, JSON.stringify(names));
+        }
+        setAuthorOptions(names);
+      } catch {
+        names = sortAuthorOptions(['GamePulse Staff', ...articles.map((article) => article.author)]);
+        setAuthorOptions(names);
+        setAuthorOptionsError('ไม่สามารถอ่านหรือบันทึกรายชื่อในเบราว์เซอร์นี้ได้');
+      }
+      setIsLoadingAuthorOptions(false);
+      setIsAuthorOptionsReady(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [articles, dbStatus.syncing, isAuthorOptionsReady]);
+
   const [readTime, setReadTime] = useState('5');
   const [tagsInput, setTagsInput] = useState('');
   const [content, setContent] = useState('');
@@ -463,6 +523,7 @@ export default function Addnews() {
     setGameInfo({
       ...EMPTY_GAME_INFO,
       ...(art.gameInfo || {}),
+      videoEnabled: art.gameInfo?.videoEnabled === true || Boolean(art.gameInfo?.videoUrl),
       platforms: (art.gameInfo?.platforms || []).join(', '),
       hype: art.gameInfo?.hype ?? EMPTY_GAME_INFO.hype,
     });
@@ -498,6 +559,79 @@ export default function Addnews() {
     handleResetForm();
   };
 
+  const saveAuthorOptions = (names) => {
+    try {
+      window.localStorage.setItem(AUTHOR_OPTIONS_STORAGE_KEY, JSON.stringify(names));
+      setAuthorOptions(names);
+      setAuthorOptionsError('');
+      return true;
+    } catch {
+      setAuthorOptionsError('บันทึกรายชื่อในเบราว์เซอร์นี้ไม่สำเร็จ');
+      return false;
+    }
+  };
+
+  const handleAddAuthor = () => {
+    const name = newAuthorName.trim();
+    if (!name) {
+      setAuthorOptionsError('กรุณากรอกชื่อผู้เขียน');
+      return;
+    }
+    if (name.length > 80) {
+      setAuthorOptionsError('ชื่อผู้เขียนต้องไม่เกิน 80 ตัวอักษร');
+      return;
+    }
+    if (authorOptions.some((existingName) => existingName.toLowerCase() === name.toLowerCase())) {
+      setAuthorOptionsError('มีชื่อผู้เขียนนี้อยู่แล้ว');
+      return;
+    }
+
+    const names = sortAuthorOptions([...authorOptions, name]);
+    if (!saveAuthorOptions(names)) return;
+    setAuthor(name);
+    setNewAuthorName('');
+  };
+
+  const handleRenameAuthor = (currentName) => {
+    const name = editingAuthorName.trim();
+    if (!name) {
+      setAuthorOptionsError('กรุณากรอกชื่อผู้เขียน');
+      return;
+    }
+    if (name.length > 80) {
+      setAuthorOptionsError('ชื่อผู้เขียนต้องไม่เกิน 80 ตัวอักษร');
+      return;
+    }
+    if (authorOptions.some((existingName) =>
+      existingName !== currentName && existingName.toLowerCase() === name.toLowerCase()
+    )) {
+      setAuthorOptionsError('มีชื่อผู้เขียนนี้อยู่แล้ว');
+      return;
+    }
+
+    const names = sortAuthorOptions(authorOptions.map((existingName) =>
+      existingName === currentName ? name : existingName
+    ));
+    if (!saveAuthorOptions(names)) return;
+    setAuthor((selectedName) => selectedName === currentName ? name : selectedName);
+    setEditingAuthor('');
+    setEditingAuthorName('');
+  };
+
+  const handleDeleteAuthor = (name) => {
+    if (!window.confirm(`ยืนยันลบชื่อผู้เขียน "${name}" จากรายการตัวเลือกหรือไม่? ชื่อในบทความเก่าจะไม่เปลี่ยนแปลง`)) {
+      return;
+    }
+
+    const names = authorOptions.filter((existingName) => existingName !== name);
+    if (!saveAuthorOptions(names)) return;
+    setAuthor((selectedName) => selectedName === name ? (names[0] || 'GamePulse Staff') : selectedName);
+    if (editingAuthor === name) {
+      setEditingAuthor('');
+      setEditingAuthorName('');
+    }
+  };
+
   // ยืนยันการลบบทความ
   const handleDeleteArticle = (id, artTitle) => {
     if (window.confirm(`คุณแน่ใจหรือไม่ว่าต้องการลบบทความ "${artTitle}" นี้ออกจากระบบ?`)) {
@@ -529,6 +663,12 @@ export default function Addnews() {
       return;
     }
 
+    const videoUrl = normalizeVideoUrl(gameInfo.videoUrl);
+    if (gameInfo.videoEnabled && !videoUrl) {
+      alert('กรุณากรอกลิงก์วิดีโอที่ถูกต้อง โดยใช้ URL ที่ขึ้นต้นด้วย http:// หรือ https://');
+      return;
+    }
+
     const tags = parseTagsInput(tagsInput);
 
     const articleData = {
@@ -544,7 +684,7 @@ export default function Addnews() {
       guideSections: isGuide ? completedGuideSections : [],
       createdBy: currentStaff?.username || 'admin',
       featured: isFeatured,
-      gameInfo: normalizeGameInfo(gameInfo),
+      gameInfo: normalizeGameInfo({ ...gameInfo, videoUrl }),
     };
 
     if (activeTab === 'reviews') {
@@ -686,7 +826,7 @@ export default function Addnews() {
           <div className="addnews-success__icon">
             <CheckCircle size={48} />
           </div>
-          <h2>{successInfo.isEdit ? 'อัปเดตบทความสำเร็จแล้ว! ✏️' : 'เผยแพร่บทความสำเร็จแล้ว! 🎉'}</h2>
+          <h2>{successInfo.isEdit ? 'อัปเดตบทความสำเร็จแล้ว' : 'เผยแพร่บทความสำเร็จแล้ว'}</h2>
           <p>
             {successInfo.isEdit
               ? `บทความ "${successInfo.title}" ได้รับการแก้ไขและบันทึกประวัติการปรับปรุงเรียบร้อยแล้ว`
@@ -1504,12 +1644,130 @@ export default function Addnews() {
                     <label>
                       <User size={14} /> ผู้เขียน / นามปากกา
                     </label>
-                    <input
-                      type="text"
+                    <select
                       value={author}
                       onChange={(e) => setAuthor(e.target.value)}
-                      placeholder="เช่น GameMaster, IGN Thailand"
-                    />
+                      disabled={isLoadingAuthorOptions}
+                    >
+                      {!author && <option value="">เลือกผู้เขียน</option>}
+                      {authorSelectOptions.map((name) => (
+                        <option key={name} value={name}>{name}</option>
+                      ))}
+                    </select>
+
+                    <div className="addnews-author-manager">
+                      <div className="addnews-author-manager__title">
+                        <Edit3 size={14} /> เพิ่ม / แก้ไข / ลบรายชื่อผู้เขียน
+                      </div>
+                      <div className="addnews-author-manager__content">
+                        <div className="addnews-author-manager__add">
+                          <input
+                            type="text"
+                            value={newAuthorName}
+                            onChange={(e) => setNewAuthorName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleAddAuthor();
+                              }
+                            }}
+                            maxLength={80}
+                            placeholder="กรอกชื่อผู้เขียนใหม่"
+                            aria-label="ชื่อผู้เขียนใหม่"
+                            disabled={isLoadingAuthorOptions}
+                          />
+                          <button
+                            type="button"
+                            onClick={handleAddAuthor}
+                            disabled={isLoadingAuthorOptions || !newAuthorName.trim()}
+                          >
+                            <Plus size={14} /> เพิ่ม
+                          </button>
+                        </div>
+
+                        {isLoadingAuthorOptions ? (
+                          <small className="addnews-author-manager__status">กำลังโหลดรายชื่อ...</small>
+                        ) : authorOptions.length ? (
+                          <ul className="addnews-author-manager__list">
+                            {authorOptions.map((name) => (
+                              <li key={name}>
+                                {editingAuthor === name ? (
+                                  <div className="addnews-author-manager__edit">
+                                    <input
+                                      type="text"
+                                      value={editingAuthorName}
+                                      onChange={(e) => setEditingAuthorName(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                          e.preventDefault();
+                                          handleRenameAuthor(name);
+                                        }
+                                      }}
+                                      maxLength={80}
+                                      aria-label={`แก้ไขชื่อ ${name}`}
+                                      disabled={isLoadingAuthorOptions}
+                                      autoFocus
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRenameAuthor(name)}
+                                      disabled={isLoadingAuthorOptions || !editingAuthorName.trim()}
+                                      aria-label="บันทึกชื่อ"
+                                    >
+                                      <Check size={14} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingAuthor('');
+                                        setEditingAuthorName('');
+                                      }}
+                                      disabled={isLoadingAuthorOptions}
+                                      aria-label="ยกเลิกแก้ไขชื่อ"
+                                    >
+                                      <X size={14} />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <>
+                                    <span>{name}</span>
+                                    <div className="addnews-author-manager__actions">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingAuthor(name);
+                                          setEditingAuthorName(name);
+                                          setAuthorOptionsError('');
+                                        }}
+                                        disabled={isLoadingAuthorOptions}
+                                        aria-label={`แก้ไขชื่อ ${name}`}
+                                      >
+                                        <Edit3 size={14} />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteAuthor(name)}
+                                        disabled={isLoadingAuthorOptions}
+                                        aria-label={`ลบชื่อ ${name}`}
+                                      >
+                                        <Trash2 size={14} />
+                                      </button>
+                                    </div>
+                                  </>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <small className="addnews-author-manager__status">ยังไม่มีรายชื่อผู้เขียน</small>
+                        )}
+                        {authorOptionsError && (
+                          <small className="addnews-author-manager__error" role="alert">
+                            {authorOptionsError}
+                          </small>
+                        )}
+                      </div>
+                    </div>
                   </div>
 
                   <div className="addnews-field">
@@ -1546,7 +1804,47 @@ export default function Addnews() {
                   </span>
                 </label>
 
-                {/* เกมที่น่าจับตามอง: การ์ดเกมหน้าแรก */}
+                {/* เพิ่มลิงก์วิดีโอสำหรับปุ่มบนสไลด์หน้าแรก */}
+                <label className={`addnews-featured ${gameInfo.videoEnabled ? 'addnews-featured--on' : ''}`}>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={gameInfo.videoEnabled}
+                    onChange={(e) => setGameInfo((g) => ({
+                      ...g,
+                      videoEnabled: e.target.checked,
+                      videoUrl: e.target.checked ? g.videoUrl : '',
+                    }))}
+                  />
+                  <span className="addnews-featured__switch" aria-hidden="true" />
+                  <span className="addnews-featured__text">
+                    <strong>
+                      <Video size={15} /> เพิ่มลิงค์วิดีโอ
+                    </strong>
+                    <small>
+                      เพิ่มลิงก์ให้ปุ่มดูวิดีโอบนสไลด์หน้าแรก โดยต้องเปิด &quot;ตั้งเป็นข่าวเด่น&quot; ด้วย
+                    </small>
+                  </span>
+                </label>
+
+                {gameInfo.videoEnabled && (
+                  <div className="addnews-field">
+                    <label htmlFor="featured-video-url">
+                      <Video size={14} /> ลิงก์วิดีโอ
+                    </label>
+                    <input
+                      id="featured-video-url"
+                      type="url"
+                      value={gameInfo.videoUrl}
+                      onChange={setGameField('videoUrl')}
+                      placeholder="https://www.youtube.com/watch?v=..."
+                      required
+                    />
+                    <small>ใส่ URL ของ YouTube, Vimeo หรือวิดีโอที่เปิดผ่านลิงก์ได้</small>
+                  </div>
+                )}
+
+                 {/* เกมที่น่าจับตามอง: การ์ดเกมหน้าแรก */}
                 <label className={`addnews-featured ${gameInfo.watch ? 'addnews-featured--on' : ''}`}>
                   <input
                     type="checkbox"

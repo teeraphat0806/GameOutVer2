@@ -72,10 +72,26 @@ async function fetchSteamSearch(params) {
 }
 
 /** เกมลดราคาบน Steam เรียงตามความนิยม */
-export function fetchSteamSpecials({ start = 0, count = 24, forceRefresh = false } = {}) {
+export function fetchSteamSpecials({
+  start = 0,
+  count = 24,
+  forceRefresh = false,
+  query = '',
+  tagId = null,
+} = {}) {
+  const params = {
+    specials: '1',
+    start: String(start),
+    count: String(count),
+  };
+  const normalizedQuery = query.trim();
+
+  if (normalizedQuery) params.term = normalizedQuery;
+  if (tagId) params.tags = String(tagId);
+
   return cached(
-    `specials-${start}-${count}`,
-    () => fetchSteamSearch({ specials: '1', start: String(start), count: String(count) }),
+    `specials-${new URLSearchParams(params).toString()}`,
+    () => fetchSteamSearch(params),
     forceRefresh
   );
 }

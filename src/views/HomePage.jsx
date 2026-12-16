@@ -94,7 +94,7 @@ export default function HomePage({ trending }) {
 
         {/* Upcoming Games Section */}
         {activeCategory === 'all' && upcomingGames.length > 0 && (
-          <section className="home__upcoming container">
+          <section className="home__upcoming">
             <div className="home__section-header">
               <div className="home__section-title-wrapper">
                 <Flame size={24} className="home__section-icon" />
@@ -116,7 +116,7 @@ export default function HomePage({ trending }) {
         )}
 
         {/* News Grid */}
-        <section className="home__upcoming container">
+        <section className="home__upcoming">
           <div className="home__section-header">
             <div className="home__section-title-wrapper">
               <Newspaper size={24} className="home__section-icon" />

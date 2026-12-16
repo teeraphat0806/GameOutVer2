@@ -21,6 +21,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const password = String(credentials?.password || '');
         if (!email || !password) throw new InvalidLogin();
 
+        if (process.env.USE_MOCK_DB === 'true') {
+          if (email === 'admin@gameout.local' && password === 'gameout123') {
+            return { id: '1', email: 'admin@gameout.local', role: 'admin' };
+          }
+          throw new InvalidLogin();
+        }
+
         const db = getDb();
         const [user] = await db
           .select()

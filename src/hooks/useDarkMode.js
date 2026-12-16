@@ -1,30 +1,30 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 
 // Next.js render ฝั่งเซิร์ฟเวอร์ก่อน จึงอ่าน localStorage หลัง mount
 // (คลาส .dark ถูกใส่ไว้ก่อนแล้วด้วยสคริปต์ใน app/layout.jsx เพื่อไม่ให้หน้าจอกระพริบ)
 export function useDarkMode() {
   const [isDark, setIsDark] = useState(false);
-  const loaded = useRef(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem('darkMode');
-      if (saved) setIsDark(JSON.parse(saved));
-    } catch {
-      // ignore
+      if (saved !== null) setIsDark(saved === 'true');
+    } catch (error) {
+      console.error('ไม่สามารถอ่านค่าธีมที่บันทึกไว้ได้:', error);
     }
-    loaded.current = true;
+    setLoaded(true);
   }, []);
 
   useEffect(() => {
-    if (!loaded.current) return;
-    localStorage.setItem('darkMode', JSON.stringify(isDark));
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
+    if (!loaded) return;
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem('darkMode', JSON.stringify(isDark));
+    } catch (error) {
+      console.error('ไม่สามารถบันทึกค่าธีมได้:', error);
     }
-  }, [isDark]);
+  }, [isDark, loaded]);
 
   const toggle = () => setIsDark(prev => !prev);
 

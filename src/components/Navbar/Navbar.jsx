@@ -49,7 +49,7 @@ export default function Navbar({ isDark, toggleDark }) {
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="navbar__links">
+          {/* <div className="navbar__links">
             {navLinks.map((link) => (
               <Link
                 key={link.path}
@@ -59,7 +59,7 @@ export default function Navbar({ isDark, toggleDark }) {
                 {link.label}
               </Link>
             ))}
-          </div>
+          </div>*/}
 
           {/* Right Actions */}
           <div className="navbar__actions">

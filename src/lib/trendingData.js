@@ -14,6 +14,9 @@ const FALLBACK = fallbackTopics.map((t, i) => ({
 
 // รายการแถบ Trending เรียงตามอันดับ; ถ้ายังไม่มีตาราง (ยังไม่ migrate) หรือฐานข้อมูลล่ม ใช้ข้อมูลเดิม
 export async function loadTrending() {
+  if (process.env.USE_MOCK_DB === 'true') {
+    return FALLBACK;
+  }
   try {
     const t = schema.trendingTopics;
     return await getDb()

@@ -2,11 +2,15 @@ import { desc } from 'drizzle-orm';
 import { getDb, schema } from '@/db';
 import { articleToRow, rowToArticle } from '@/db/mappers';
 import { errorJson, json, withStaff } from '@/lib/api';
+import { MOCK_ARTICLES } from '@/lib/mockArticles';
 
 export const dynamic = 'force-dynamic';
 
 // อ่านบทความทั้งหมด (สาธารณะ)
 export async function GET() {
+  if (process.env.USE_MOCK_DB === 'true') {
+    return json({ articles: MOCK_ARTICLES });
+  }
   try {
     const rows = await getDb()
       .select()

@@ -13,6 +13,29 @@ export default function NewsCard({ article, index = 0, variant = 'default' }) {
     ? (location.state?.from || `/${article.category || 'news'}`)
     : `${location.pathname}${location.search}${location.hash}`;
 
+  const handleShare = async () => {
+    const articleUrl = `${window.location.origin}/article/${encodeURIComponent(article.id)}`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: article.title, url: articleUrl });
+        return;
+      }
+
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard API is unavailable');
+      }
+
+      await navigator.clipboard.writeText(articleUrl);
+      window.alert('คัดลอกลิงก์บทความเรียบร้อยแล้ว');
+    } catch (error) {
+      if (error?.name === 'AbortError') return;
+
+      console.error('Failed to share article:', error);
+      window.alert('ไม่สามารถแชร์บทความได้ กรุณาลองอีกครั้ง');
+    }
+  };
+
   const categoryLabels = {
     news: '📰 ข่าว',
     reviews: '⭐ รีวิว',
@@ -74,17 +97,17 @@ export default function NewsCard({ article, index = 0, variant = 'default' }) {
                   ? `${(article.views / 1000).toFixed(0)}K`
                   : article.views}
               </span>
-              <span className="news-card__meta-item">
+              {/**<span className="news-card__meta-item">
                 <MessageCircle size={13} />
                 {article.comments}
-              </span>
+              </span> */}
             </div>
 
             <div className="news-card__actions">
               <button className="news-card__action-btn" type="button" aria-label="บันทึก">
                 <Bookmark size={16} />
               </button>
-              <button className="news-card__action-btn" type="button" aria-label="แชร์">
+              <button className="news-card__action-btn" type="button" aria-label="แชร์" onClick={handleShare}>
                 <Share2 size={16} />
               </button>
             </div>

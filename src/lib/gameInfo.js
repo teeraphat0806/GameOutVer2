@@ -2,8 +2,19 @@
 
 const clean = (v, max) => String(v ?? '').trim().slice(0, max);
 
+export function normalizeVideoUrl(value) {
+  const videoUrl = clean(value, 2048);
+  try {
+    const url = new URL(videoUrl);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : '';
+  } catch {
+    return '';
+  }
+}
+
 export function normalizeGameInfo(input) {
   const info = input && typeof input === 'object' ? input : {};
+  const videoUrl = normalizeVideoUrl(info.videoUrl);
   const platforms = (Array.isArray(info.platforms) ? info.platforms : String(info.platforms ?? '').split(','))
     .map((p) => clean(p, 40))
     .filter(Boolean)
@@ -11,6 +22,8 @@ export function normalizeGameInfo(input) {
   const hypeNum = Math.round(Number(info.hype));
   return {
     watch: info.watch === true,
+    videoEnabled: info.videoEnabled === true,
+    videoUrl,
     name: clean(info.name, 80),
     developer: clean(info.developer, 80),
     releaseDate: clean(info.releaseDate, 40),

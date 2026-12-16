@@ -40,6 +40,9 @@ export async function POST(request) {
   });
 
   const day = thaiDay();
+  if (process.env.USE_MOCK_DB === 'true') {
+    return response;
+  }
   try {
     const db = getDb();
     await db.execute(sql`

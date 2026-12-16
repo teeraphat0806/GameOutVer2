@@ -65,6 +65,49 @@
   gap: 8px;
 }
 
+.gcal__toolbar-right {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.gcal__toolbar-search {
+  display: flex;
+  flex: 0 1 200px;
+  align-items: center;
+  gap: 8px;
+  min-width: 150px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.gcal__toolbar-search:focus-within {
+  border-color: var(--primary-red);
+}
+
+.gcal__toolbar-search svg {
+  flex-shrink: 0;
+}
+
+.gcal__toolbar-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.gcal__toolbar-search input::placeholder {
+  color: var(--text-muted);
+}
+
 .gcal__month-label {
   min-width: 150px;
   font-size: 1.35rem;
@@ -73,9 +116,7 @@
   text-align: center;
 }
 
-.gcal__toolbar > div > .gcal__month-label {
-  text-align: left;
-}
+
 
 .gcal__icon-btn {
   display: inline-flex;
@@ -442,6 +483,81 @@
 }
 
 /* ---------- การ์ดเกมลดราคา / แจกฟรี ---------- */
+.gcal-sale-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.gcal-sale-toolbar__heading {
+  flex: 0 0 auto;
+  min-width: max-content;
+}
+
+.gcal-sale-toolbar__heading .gcal__month-label {
+  min-width: 0;
+  text-align: left;
+}
+
+.gcal-sale-filters {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(160px, 1.4fr) minmax(115px, 0.9fr) minmax(120px, 0.9fr) 38px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gcal-sale-filters__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.gcal-sale-filters__search:focus-within {
+  border-color: var(--primary-red);
+}
+
+.gcal-sale-filters__search svg {
+  flex-shrink: 0;
+}
+
+.gcal-sale-filters__search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.gcal-sale-filters__search input::placeholder {
+  color: var(--text-muted);
+}
+
+.gcal-sale-filters__field {
+  min-width: 0;
+}
+
+.gcal-sale-filters__field select {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 8px;
+  font-size: 0.8rem;
+}
+
 .gcal-deals {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -551,6 +667,11 @@ a.gcal-deal:hover {
 }
 
 /* ---------- เกมแจกฟรี ---------- */
+.free__title {
+  min-width: 0;
+  text-align: left;
+}
+
 .free-store {
   align-self: flex-start;
   padding: 3px 10px;
@@ -949,6 +1070,16 @@ a.gcal-deal:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .gcal-sale-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .gcal-sale-filters {
+    grid-template-columns: minmax(0, 1.4fr) minmax(110px, 1fr) minmax(115px, 1fr) 38px;
+  }
+
   .gcal-month {
     position: static;
     max-width: 420px;
@@ -962,6 +1093,18 @@ a.gcal-deal:hover {
     padding: 16px;
   }
 
+  .gcal-sale-toolbar {
+    gap: 14px;
+  }
+
+  .gcal-sale-filters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 38px;
+  }
+
+  .gcal-sale-filters__search {
+    grid-column: 1 / -1;
+  }
+
   .gcal__tab {
     flex-direction: column;
     gap: 4px;
@@ -971,6 +1114,16 @@ a.gcal-deal:hover {
 
   .gcal__toolbar {
     justify-content: center;
+  }
+
+  .gcal__toolbar-right {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .gcal__toolbar-search {
+    flex-basis: 100%;
+    max-width: none;
   }
 
   .gcal__month-label {

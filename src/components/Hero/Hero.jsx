@@ -5,6 +5,7 @@ import { Link } from '@/lib/router';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, Play } from 'lucide-react';
 import { formatReadTime } from '@/lib/readTime';
 import { thaiRelativeDay } from '@/lib/thaiDay';
+import { normalizeVideoUrl } from '@/lib/gameInfo';
 import { useNews } from '@/context/NewsContext';
 import { categories } from '@/data/mockData';
 import './Hero.css';
@@ -35,6 +36,9 @@ export default function Hero() {
 
   const article = featuredNews[currentSlide];
   if (!article) return null;
+  const videoUrl = article.gameInfo?.videoEnabled
+    ? normalizeVideoUrl(article.gameInfo.videoUrl)
+    : '';
 
   return (
     <section className="hero">
@@ -72,10 +76,18 @@ export default function Hero() {
               <Link to={`/article/${article.id}`} state={{ from: '/' }} className="hero__btn hero__btn--primary">
                 อ่านเพิ่มเติม
               </Link>
-              <button className="hero__btn hero__btn--secondary">
-                <Play size={16} />
-                ดูวิดีโอ
-              </button>
+              {videoUrl && (
+                <a
+                  href={videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hero__btn hero__btn--secondary"
+                  aria-label={`ดูวิดีโอ: ${article.title}`}
+                >
+                  <Play size={16} />
+                  ดูวิดีโอ
+                </a>
+              )}
             </div>
           </div>
         </div>
