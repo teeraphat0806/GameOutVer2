@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { Link, useSearchParams } from '@/lib/router';
 import Hero from '../components/Hero/Hero';
 import TrendingBar from '../components/TrendingBar/TrendingBar';
@@ -10,6 +11,7 @@ import CardCarousel from '../components/CardCarousel/CardCarousel';
 import SteamCalendar from '../components/SteamCalendar/SteamCalendar';
 import Newsletter from '../components/Newsletter/Newsletter';
 import { useNews } from '../context/NewsContext';
+import { htmlToText } from '@/lib/contentFormat';
 import { Flame, Newspaper, Gamepad, ArrowRight, ChartBarIncreasing, Calendar } from 'lucide-react';
 import './HomePage.css';
 
@@ -26,9 +28,18 @@ const newsSectionTitles = {
 export default function HomePage({ trending }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeCategory = searchParams.get('category') || 'all';
+  const searchQuery = (searchParams.get('q') || '').trim().replace(/\s+/g, ' ');
 
   const { articles } = useNews();
-  const sectionTitle = newsSectionTitles[activeCategory] || newsSectionTitles.all;
+  const sectionTitle = searchQuery
+    ? `ผลการค้นหา "${searchQuery}"`
+    : newsSectionTitles[activeCategory] || newsSectionTitles.all;
+
+  useEffect(() => {
+    if (searchQuery) {
+      document.getElementById('news-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [searchQuery]);
 
   // เปลี่ยนหมวดหมู่พร้อมบันทึกลง URL เพื่อให้ปุ่มย้อนกลับจากเมาส์จำค่าหมวดหมู่เดิมได้แม่นยำ
   const handleCategoryChange = (catId) => {
@@ -53,9 +64,27 @@ export default function HomePage({ trending }) {
       image: a.image,
     }));
 
-  const filteredNews = activeCategory === 'all'
+  const categoryNews = activeCategory === 'all'
     ? articles
     : articles.filter((item) => item.category === activeCategory);
+  const normalizedQuery = searchQuery.toLocaleLowerCase();
+  const filteredNews = normalizedQuery
+    ? categoryNews.filter((article) => {
+        const searchableText = [
+          article.title,
+          article.excerpt,
+          article.contentFormat === 'html' ? htmlToText(article.content) : article.content,
+          article.author,
+          ...(Array.isArray(article.tags) ? article.tags : []),
+          article.gameInfo?.name,
+          article.gameInfo?.developer,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLocaleLowerCase();
+        return searchableText.includes(normalizedQuery);
+      })
+    : categoryNews;
 
   return (
     <main className="home">
@@ -126,11 +155,11 @@ export default function HomePage({ trending }) {
 
           <div id="news-section">
             {filteredNews.length > 0 ? (
-              <NewsFeed key={activeCategory} articles={filteredNews} />
+              <NewsFeed key={`${activeCategory}:${searchQuery}`} articles={filteredNews} />
             ) : (
               <div className="home__empty">
                 <Gamepad size={48} />
-                <p>ไม่พบข่าวในหมวดนี้</p>
+                <p>{searchQuery ? 'ไม่พบเนื้อหาที่ตรงกับคำค้นหา' : 'ไม่พบข่าวในหมวดนี้'}</p>
               </div>
             )}
           </div>

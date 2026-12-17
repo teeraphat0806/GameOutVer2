@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from '@/lib/router';
 import { Search, Menu, X, Moon, Sun, Gamepad2, User } from 'lucide-react';
 import SearchBar from '../SearchBar/SearchBar';
@@ -20,6 +20,8 @@ export default function Navbar({ isDark, toggleDark }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const location = useLocation();
+  const searchToggleRef = useRef(null);
+  const searchDropdownRef = useRef(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -31,7 +33,24 @@ export default function Navbar({ isDark, toggleDark }) {
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
+    setIsSearchOpen(false);
   }, [location]);
+
+  useEffect(() => {
+    if (!isSearchOpen) return undefined;
+    const handleOutsidePointerDown = (event) => {
+      if (
+        searchDropdownRef.current?.contains(event.target)
+        || searchToggleRef.current?.contains(event.target)
+      ) {
+        return;
+      }
+      setIsSearchOpen(false);
+    };
+
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown);
+  }, [isSearchOpen]);
 
   return (
     <>
@@ -64,9 +83,12 @@ export default function Navbar({ isDark, toggleDark }) {
           {/* Right Actions */}
           <div className="navbar__actions">
             <button
+              ref={searchToggleRef}
               className="navbar__action-btn"
-              onClick={() => setIsSearchOpen(!isSearchOpen)}
+              onClick={() => setIsSearchOpen((open) => !open)}
               aria-label="ค้นหา"
+              aria-expanded={isSearchOpen}
+              aria-controls="navbar-search-dropdown"
             >
               <Search size={20} />
             </button>
@@ -96,7 +118,7 @@ export default function Navbar({ isDark, toggleDark }) {
 
         {/* Search Bar Dropdown */}
         {isSearchOpen && (
-          <div className="navbar__search-dropdown">
+          <div id="navbar-search-dropdown" ref={searchDropdownRef} className="navbar__search-dropdown">
             <SearchBar onClose={() => setIsSearchOpen(false)} />
           </div>
         )}
