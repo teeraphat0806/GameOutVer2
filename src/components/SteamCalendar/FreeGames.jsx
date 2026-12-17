@@ -66,7 +66,7 @@ function FeaturedFree({ game, now }) {
         <div className="free-hero__price">
           {game.originalPrice && game.originalPrice !== '0' && <s>{game.originalPrice}</s>}
           <strong>ฟรี</strong>
-          <span>กดรับแล้วเป็นของคุณตลอดไป</span>
+          <span>กดรับฟรี ตัวเกมเข้าคลังเป็นของคุณ</span>
         </div>
 
         {end && (
