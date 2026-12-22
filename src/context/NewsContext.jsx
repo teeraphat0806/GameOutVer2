@@ -21,6 +21,32 @@ const plainContent = (article) =>
   article.contentFormat === 'html' ? htmlToText(article.content) : (article.content || '');
 
 const NewsContext = createContext();
+const MAX_FEATURED = 5;
+
+/**
+ * จำกัดจำนวนบทความที่ตั้งเป็นข่าวเด่น (featured: true) ไม่ให้เกิน max (5 ข่าว)
+ * หากเกินจะปลดข่าวเด่นที่เก่าที่สุดออกอัตโนมัติ (ยกเว้น priorityId ที่เพิ่งเปิดใหม่)
+ */
+function enforceFeaturedLimit(list, priorityId = null, max = MAX_FEATURED) {
+  let kept = 0;
+  const hasPriority = priorityId != null && list.some((a) => a.id === priorityId && a.featured);
+  const demoted = [];
+
+  const nextArticles = list.map((art) => {
+    if (!art.featured) return art;
+    if (art.id === priorityId) return art;
+    const limitForOthers = hasPriority ? max - 1 : max;
+    if (kept < limitForOthers) {
+      kept += 1;
+      return art;
+    }
+    const updated = { ...art, featured: false };
+    demoted.push(updated);
+    return updated;
+  });
+
+  return { nextArticles, demoted };
+}
 
 // initialArticles มาจาก Postgres ฝั่งเซิร์ฟเวอร์ (app/layout.jsx) เพื่อให้หน้าแรก render พร้อมข้อมูลจริง
 // ถ้าเชื่อมต่อฐานข้อมูลไม่ได้ จะแสดงเป็นรายการว่าง (ไม่มีข่าวตัวอย่างแล้ว)
@@ -171,7 +197,17 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
       editHistory: [],
     };
 
-    setArticles((prev) => [articleWithMeta, ...prev]);
+    setArticles((prev) => {
+      const combined = [articleWithMeta, ...prev];
+      if (!articleWithMeta.featured) return combined;
+      const { nextArticles, demoted } = enforceFeaturedLimit(combined, articleWithMeta.id);
+      if (isDbConfigured && demoted.length) {
+        demoted.forEach((d) => {
+          upsertArticle(d).catch((err) => console.error('Failed to demote old featured:', err));
+        });
+      }
+      return nextArticles;
+    });
 
     const snapshotText = plainContent(articleWithMeta) || articleWithMeta.excerpt || '';
     if (isDbConfigured) {
@@ -230,9 +266,17 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
       editHistory: [newRevision, ...currentHistory],
     };
 
-    setArticles((prevArticles) =>
-      prevArticles.map((art) => (art.id === numId ? updatedArticleResult : art))
-    );
+    setArticles((prevArticles) => {
+      const mapped = prevArticles.map((art) => (art.id === numId ? updatedArticleResult : art));
+      if (!updatedArticleResult.featured) return mapped;
+      const { nextArticles, demoted } = enforceFeaturedLimit(mapped, numId);
+      if (isDbConfigured && demoted.length) {
+        demoted.forEach((d) => {
+          upsertArticle(d).catch((err) => console.error('Failed to demote old featured:', err));
+        });
+      }
+      return nextArticles;
+    });
 
     if (isDbConfigured) {
       upsertArticle(updatedArticleResult).catch((err) => {
@@ -286,6 +330,47 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
     }
   };
 
+  // เปิด/ปิดสถานะข่าวเด่นของบทความรายชิ้น (ไม่บันทึก revision history เพื่อความรวดเร็ว)
+  const setArticleFeatured = (id, nextFeatured) => {
+    const numId = parseInt(id, 10);
+    const target = articles.find((art) => art.id === numId);
+    if (!target || Boolean(target.featured) === Boolean(nextFeatured)) return;
+
+    const updatedTarget = { ...target, featured: Boolean(nextFeatured) };
+    setArticles((prev) => {
+      const mapped = prev.map((art) => (art.id === numId ? updatedTarget : art));
+      if (!updatedTarget.featured) return mapped;
+      const { nextArticles, demoted } = enforceFeaturedLimit(mapped, numId);
+      if (isDbConfigured && demoted.length) {
+        demoted.forEach((d) => {
+          upsertArticle(d).catch((err) => console.error('Failed to demote old featured:', err));
+        });
+      }
+      return nextArticles;
+    });
+
+    if (isDbConfigured) {
+      upsertArticle(updatedTarget).catch((err) => {
+        console.error('Failed to toggle featured:', err);
+      });
+    }
+  };
+
+  // ล้างสถานะข่าวเด่นทั้งหมด (ใช้เมื่อต้องการจัดชุดข่าวเด่นใหม่ทั้งหมด)
+  const clearAllFeatured = () => {
+    const targets = articles.filter((art) => art.featured);
+    if (!targets.length) return;
+
+    setArticles((prev) => prev.map((art) => (art.featured ? { ...art, featured: false } : art)));
+    if (isDbConfigured) {
+      targets.forEach((art) => {
+        upsertArticle({ ...art, featured: false }).catch((err) => {
+          console.error('Failed to clear featured:', err);
+        });
+      });
+    }
+  };
+
   // ค้นหาบทความตาม ID
   const getArticleById = (id) => {
     const numId = parseInt(id, 10);
@@ -314,6 +399,8 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
         addArticle,
         updateArticle,
         deleteArticle,
+        setArticleFeatured,
+        clearAllFeatured,
         getArticleById,
         importFacebookPosts,
       }}

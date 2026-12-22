@@ -160,6 +160,8 @@ export default function Addnews() {
     addArticle,
     updateArticle,
     deleteArticle,
+    setArticleFeatured,
+    clearAllFeatured,
     featured,
   } = useNews();
   const featuredCount = featured.length;
@@ -1212,6 +1214,17 @@ export default function Addnews() {
                             </button>
                           )}
 
+                          {/* ปุ่มตั้ง/ปลดข่าวเด่น */}
+                          <button
+                            type="button"
+                            className={`act-btn act-btn--featured ${art.featured ? 'act-btn--featured-on' : ''}`}
+                            onClick={() => setArticleFeatured(art.id, !art.featured)}
+                            title={art.featured ? 'นำออกจากข่าวเด่น' : 'ตั้งเป็นข่าวเด่น'}
+                          >
+                            <Award size={15} />
+                            <span>{art.featured ? 'ข่าวเด่น' : 'ตั้งเด่น'}</span>
+                          </button>
+
                           {/* ปุ่มแก้ไขบทความ */}
                           <button
                             type="button"
@@ -1799,10 +1812,41 @@ export default function Addnews() {
                     </strong>
                     <small>
                       แสดงในสไลด์ใหญ่ด้านบนหน้าแรก (สูงสุด 5 ข่าว เรียงจากใหม่สุด)
-                      {featuredCount > 0 && ` · ตอนนี้มีข่าวเด่น ${featuredCount} ข่าว`}
+                      {featuredCount > 0 && ` · ตอนนี้มีข่าวเด่น ${featuredCount}/5 ข่าว`}
+                      {featuredCount >= 5 && !isFeatured && ' (หากเปิดข่าวนี้ ระบบจะปลดข่าวเก่าสุดออกอัตโนมัติ)'}
                     </small>
                   </span>
                 </label>
+
+                {featuredCount > 0 && (
+                  <div className="addnews-featured-manager">
+                    <div className="addnews-featured-manager__head">
+                      <span>ข่าวเด่นที่กำลังแสดง ({featuredCount}/5)</span>
+                      <button
+                        type="button"
+                        className="addnews-featured-manager__clear"
+                        onClick={clearAllFeatured}
+                      >
+                        ล้างข่าวเด่นทั้งหมด
+                      </button>
+                    </div>
+                    <ul className="addnews-featured-manager__list">
+                      {featured.slice(0, 5).map((item) => (
+                        <li key={item.id} className="addnews-featured-manager__item">
+                          <span className="addnews-featured-manager__title">{item.title}</span>
+                          <button
+                            type="button"
+                            className="addnews-featured-manager__remove"
+                            onClick={() => setArticleFeatured(item.id, false)}
+                            title="นำออกจากข่าวเด่น"
+                          >
+                            <X size={14} /> นำออก
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 {/* เพิ่มลิงก์วิดีโอสำหรับปุ่มบนสไลด์หน้าแรก */}
                 <label className={`addnews-featured ${gameInfo.videoEnabled ? 'addnews-featured--on' : ''}`}>

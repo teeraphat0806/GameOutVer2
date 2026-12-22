@@ -8,21 +8,27 @@
   left: 0;
   right: 0;
   z-index: 1000;
-  background: var(--bg-primary);
-  border-bottom: 1px solid transparent;
+  background: var(--gray-900);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   transition: all var(--transition-base);
   height: var(--nav-height);
 }
 
-.navbar--scrolled {
-  background: var(--bg-primary);
+html.dark .navbar {
+  background: #0A0A0A;
   border-bottom-color: var(--border-color);
+}
+
+.navbar--scrolled {
+  background: var(--gray-900);
+  border-bottom-color: rgba(255, 255, 255, 0.12);
   box-shadow: var(--shadow-md);
   backdrop-filter: blur(12px);
 }
 
 html.dark .navbar--scrolled {
-  background: rgba(15, 15, 15, 0.95);
+  background: rgba(10, 10, 10, 0.95);
+  border-bottom-color: var(--border-color);
 }
 
 .navbar__container {
@@ -72,7 +78,7 @@ html.dark .navbar--scrolled {
   font-size: 1.1rem;
   font-weight: 800;
   letter-spacing: 2px;
-  color: var(--text-primary);
+  color: white;
 }
 
 .navbar__logo-accent {
@@ -93,7 +99,7 @@ html.dark .navbar--scrolled {
   padding: 8px 16px;
   font-size: 0.9rem;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: rgba(255, 255, 255, 0.75);
   border-radius: var(--radius-sm);
   transition: all var(--transition-fast);
   position: relative;
@@ -101,8 +107,8 @@ html.dark .navbar--scrolled {
 }
 
 .navbar__link:hover {
-  color: var(--primary-red);
-  background: rgba(225, 0, 0, 0.06);
+  color: white;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .navbar__link--active {
@@ -161,13 +167,13 @@ html.dark .navbar--scrolled {
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  color: var(--text-secondary);
+  color: rgba(255, 255, 255, 0.75);
   transition: all var(--transition-fast);
 }
 
 .navbar__action-btn:hover {
-  background: rgba(225, 0, 0, 0.08);
-  color: var(--primary-red);
+  background: rgba(255, 255, 255, 0.08);
+  color: white;
 }
 
 .navbar__notification-btn {
@@ -201,7 +207,7 @@ html.dark .navbar--scrolled {
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  color: var(--text-primary);
+  color: white;
 }
 
 /* Search Dropdown */
@@ -210,11 +216,16 @@ html.dark .navbar--scrolled {
   top: 100%;
   left: 0;
   right: 0;
-  background: var(--bg-primary);
-  border-bottom: 1px solid var(--border-color);
+  background: var(--gray-900);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: var(--shadow-lg);
   padding: 16px 0;
   animation: fadeIn 0.2s ease;
+}
+
+html.dark .navbar__search-dropdown {
+  background: #0A0A0A;
+  border-bottom-color: var(--border-color);
 }
 
 /* Mobile Menu */
@@ -251,12 +262,16 @@ html.dark .navbar--scrolled {
   right: 0;
   width: 300px;
   height: 100%;
-  background: var(--bg-primary);
+  background: var(--gray-900);
   transform: translateX(100%);
   transition: transform var(--transition-slow);
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-xl);
+}
+
+html.dark .mobile-menu__content {
+  background: #0A0A0A;
 }
 
 .mobile-menu--open .mobile-menu__content {
@@ -268,7 +283,7 @@ html.dark .navbar--scrolled {
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .mobile-menu__close {
@@ -278,7 +293,7 @@ html.dark .navbar--scrolled {
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  color: var(--text-primary);
+  color: white;
 }
 
 .mobile-menu__links {
@@ -293,7 +308,7 @@ html.dark .navbar--scrolled {
   padding: 14px 16px;
   font-size: 1rem;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: rgba(255, 255, 255, 0.75);
   border-radius: var(--radius-md);
   transition: all var(--transition-fast);
 }
@@ -322,7 +337,7 @@ html.dark .navbar--scrolled {
 
 .mobile-menu__footer {
   padding: 16px;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .mobile-menu__theme-btn {
@@ -332,7 +347,7 @@ html.dark .navbar--scrolled {
   width: 100%;
   padding: 12px 16px;
   font-size: 0.9rem;
-  color: var(--text-secondary);
+  color: rgba(255, 255, 255, 0.75);
   border-radius: var(--radius-md);
   transition: all var(--transition-fast);
 }

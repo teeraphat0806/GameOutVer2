@@ -2010,6 +2010,86 @@ html.dark .addnews-featured__switch { background: #3a3a3a; }
 .addnews-featured__text strong svg { color: var(--primary-red); }
 .addnews-featured__text small { color: var(--text-secondary); font-size: 0.8rem; }
 
+.addnews-featured-manager {
+  margin: -8px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+.addnews-featured-manager__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.addnews-featured-manager__clear {
+  padding: 3px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary-red);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.addnews-featured-manager__clear:hover {
+  background: rgba(225, 0, 0, 0.08);
+  border-color: var(--primary-red);
+}
+.addnews-featured-manager__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.addnews-featured-manager__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  font-size: 0.82rem;
+}
+.addnews-featured-manager__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+.addnews-featured-manager__remove {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(225, 0, 0, 0.1);
+  color: var(--primary-red);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.addnews-featured-manager__remove:hover {
+  background: var(--primary-red);
+  color: #fff;
+}
+.act-btn--featured-on {
+  background: rgba(225, 0, 0, 0.12) !important;
+  color: var(--primary-red) !important;
+  border-color: var(--primary-red) !important;
+}
+
 .addnews-history-item__featured {
   position: absolute;
   left: 8px;
