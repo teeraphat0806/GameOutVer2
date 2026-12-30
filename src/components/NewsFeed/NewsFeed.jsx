@@ -8,6 +8,7 @@ import './NewsFeed.css';
 
 const categoryLabels = {
   news: 'ข่าว',
+  articles: 'บทความ',
   reviews: 'รีวิว',
   guides: 'ไกด์',
   esports: 'อีสปอร์ต',

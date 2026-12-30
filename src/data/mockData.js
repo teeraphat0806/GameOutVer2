@@ -5,6 +5,7 @@
 export const categories = [
   { id: 'all', name: 'ทั้งหมด', icon: '🎮' },
   { id: 'news', name: 'ข่าว', icon: '📰' },
+  { id: 'articles', name: 'บทความ', icon: '📝' },
   { id: 'reviews', name: 'รีวิว', icon: '⭐' },
   { id: 'guides', name: 'ไกด์', icon: '📖' },
   { id: 'esports', name: 'อีสปอร์ต', icon: '🏆' },

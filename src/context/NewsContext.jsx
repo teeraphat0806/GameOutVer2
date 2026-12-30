@@ -22,30 +22,62 @@ const plainContent = (article) =>
 
 const NewsContext = createContext();
 const MAX_FEATURED = 5;
+const MAX_WATCH = 8;
 
 /**
- * จำกัดจำนวนบทความที่ตั้งเป็นข่าวเด่น (featured: true) ไม่ให้เกิน max (5 ข่าว)
- * หากเกินจะปลดข่าวเด่นที่เก่าที่สุดออกอัตโนมัติ (ยกเว้น priorityId ที่เพิ่งเปิดใหม่)
+ * จำกัดจำนวนบทความที่เปิดธง (featured หรือ watch) ไม่ให้เกิน max
+ * หากเกินจะปลดรายการที่เก่าที่สุดออกอัตโนมัติ (ยกเว้น priorityId ที่เพิ่งเปิดใหม่)
  */
-function enforceFeaturedLimit(list, priorityId = null, max = MAX_FEATURED) {
+function enforceFlagLimit(list, isFlagged, unsetFlag, priorityId = null, max = MAX_FEATURED) {
   let kept = 0;
-  const hasPriority = priorityId != null && list.some((a) => a.id === priorityId && a.featured);
+  const hasPriority = priorityId != null && list.some((a) => a.id === priorityId && isFlagged(a));
   const demoted = [];
 
   const nextArticles = list.map((art) => {
-    if (!art.featured) return art;
+    if (!isFlagged(art)) return art;
     if (art.id === priorityId) return art;
     const limitForOthers = hasPriority ? max - 1 : max;
     if (kept < limitForOthers) {
       kept += 1;
       return art;
     }
-    const updated = { ...art, featured: false };
+    const updated = unsetFlag(art);
     demoted.push(updated);
     return updated;
   });
 
   return { nextArticles, demoted };
+}
+
+const isFeaturedArticle = (a) => Boolean(a.featured);
+const unsetFeaturedArticle = (a) => ({ ...a, featured: false });
+const isWatchArticle = (a) => Boolean(a.gameInfo?.watch);
+const unsetWatchArticle = (a) => ({ ...a, gameInfo: { ...(a.gameInfo || {}), watch: false } });
+
+function enforceFeaturedLimit(list, priorityId = null, max = MAX_FEATURED) {
+  return enforceFlagLimit(list, isFeaturedArticle, unsetFeaturedArticle, priorityId, max);
+}
+
+function enforceWatchLimit(list, priorityId = null, max = MAX_WATCH) {
+  return enforceFlagLimit(list, isWatchArticle, unsetWatchArticle, priorityId, max);
+}
+
+function applyArticleLimits(list, targetArticle) {
+  let next = list;
+  const demotedMap = new Map();
+
+  if (targetArticle.featured) {
+    const res = enforceFeaturedLimit(next, targetArticle.id);
+    next = res.nextArticles;
+    res.demoted.forEach((d) => demotedMap.set(d.id, d));
+  }
+  if (targetArticle.gameInfo?.watch) {
+    const res = enforceWatchLimit(next, targetArticle.id);
+    next = res.nextArticles;
+    res.demoted.forEach((d) => demotedMap.set(d.id, d));
+  }
+
+  return { nextArticles: next, demoted: Array.from(demotedMap.values()) };
 }
 
 // initialArticles มาจาก Postgres ฝั่งเซิร์ฟเวอร์ (app/layout.jsx) เพื่อให้หน้าแรก render พร้อมข้อมูลจริง
@@ -55,6 +87,8 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
   const [activityLogs, setActivityLogs] = useState([]);
   // ข่าวเด่น (สไลด์หน้าแรก) = บทความที่ทีมงานติ๊ก "ข่าวเด่น" เรียงใหม่สุดก่อน
   const featured = useMemo(() => articles.filter((a) => a.featured), [articles]);
+  // เกมที่น่าจับตามอง (การ์ดหน้าแรก) = บทความที่ทีมงานติ๊ก "เกมที่น่าจับตามอง" เรียงใหม่สุดก่อน
+  const watchGames = useMemo(() => articles.filter((a) => a.gameInfo?.watch), [articles]);
   const [dbStatus, setDbStatus] = useState({
     configured: isDbConfigured,
     connected: Array.isArray(initialArticles),
@@ -199,11 +233,10 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
 
     setArticles((prev) => {
       const combined = [articleWithMeta, ...prev];
-      if (!articleWithMeta.featured) return combined;
-      const { nextArticles, demoted } = enforceFeaturedLimit(combined, articleWithMeta.id);
+      const { nextArticles, demoted } = applyArticleLimits(combined, articleWithMeta);
       if (isDbConfigured && demoted.length) {
         demoted.forEach((d) => {
-          upsertArticle(d).catch((err) => console.error('Failed to demote old featured:', err));
+          upsertArticle(d).catch((err) => console.error('Failed to demote old article flag:', err));
         });
       }
       return nextArticles;
@@ -268,11 +301,10 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
 
     setArticles((prevArticles) => {
       const mapped = prevArticles.map((art) => (art.id === numId ? updatedArticleResult : art));
-      if (!updatedArticleResult.featured) return mapped;
-      const { nextArticles, demoted } = enforceFeaturedLimit(mapped, numId);
+      const { nextArticles, demoted } = applyArticleLimits(mapped, updatedArticleResult);
       if (isDbConfigured && demoted.length) {
         demoted.forEach((d) => {
-          upsertArticle(d).catch((err) => console.error('Failed to demote old featured:', err));
+          upsertArticle(d).catch((err) => console.error('Failed to demote old article flag:', err));
         });
       }
       return nextArticles;
@@ -371,6 +403,52 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
     }
   };
 
+  // เปิด/ปิดสถานะ "เกมที่น่าจับตามอง" ของบทความรายชิ้น
+  const setArticleWatch = (id, nextWatch) => {
+    const numId = parseInt(id, 10);
+    const target = articles.find((art) => art.id === numId);
+    if (!target || Boolean(target.gameInfo?.watch) === Boolean(nextWatch)) return;
+
+    const updatedTarget = {
+      ...target,
+      gameInfo: { ...(target.gameInfo || {}), watch: Boolean(nextWatch) },
+    };
+    setArticles((prev) => {
+      const mapped = prev.map((art) => (art.id === numId ? updatedTarget : art));
+      if (!updatedTarget.gameInfo.watch) return mapped;
+      const { nextArticles, demoted } = enforceWatchLimit(mapped, numId);
+      if (isDbConfigured && demoted.length) {
+        demoted.forEach((d) => {
+          upsertArticle(d).catch((err) => console.error('Failed to demote old watch game:', err));
+        });
+      }
+      return nextArticles;
+    });
+
+    if (isDbConfigured) {
+      upsertArticle(updatedTarget).catch((err) => {
+        console.error('Failed to toggle watch game:', err);
+      });
+    }
+  };
+
+  // ล้างสถานะ "เกมที่น่าจับตามอง" ทั้งหมด
+  const clearAllWatch = () => {
+    const targets = articles.filter((art) => art.gameInfo?.watch);
+    if (!targets.length) return;
+
+    setArticles((prev) =>
+      prev.map((art) => (art.gameInfo?.watch ? unsetWatchArticle(art) : art))
+    );
+    if (isDbConfigured) {
+      targets.forEach((art) => {
+        upsertArticle(unsetWatchArticle(art)).catch((err) => {
+          console.error('Failed to clear watch games:', err);
+        });
+      });
+    }
+  };
+
   // ค้นหาบทความตาม ID
   const getArticleById = (id) => {
     const numId = parseInt(id, 10);
@@ -393,6 +471,7 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
       value={{
         articles,
         featured,
+        watchGames,
         activityLogs,
         dbStatus,
         uploadArticleImage,
@@ -401,6 +480,8 @@ export function NewsProvider({ children, initialArticles = null, initialDbError 
         deleteArticle,
         setArticleFeatured,
         clearAllFeatured,
+        setArticleWatch,
+        clearAllWatch,
         getArticleById,
         importFacebookPosts,
       }}

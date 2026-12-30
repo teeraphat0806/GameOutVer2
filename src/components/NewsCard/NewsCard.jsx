@@ -38,6 +38,7 @@ export default function NewsCard({ article, index = 0, variant = 'default' }) {
 
   const categoryLabels = {
     news: '📰 ข่าว',
+    articles: '📝 บทความ',
     reviews: '⭐ รีวิว',
     guides: '📖 ไกด์',
     esports: '🏆 อีสปอร์ต',

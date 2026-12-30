@@ -68,6 +68,7 @@ export default function ArticlePage() {
 
   const categoryLabels = {
     news: '📰 ข่าว',
+    articles: '📝 บทความ',
     reviews: '⭐ รีวิว',
     guides: '📖 ไกด์',
     esports: '🏆 อีสปอร์ต',

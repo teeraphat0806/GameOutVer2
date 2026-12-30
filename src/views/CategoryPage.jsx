@@ -5,11 +5,12 @@ import { useParams } from '@/lib/router';
 import NewsCard from '../components/NewsCard/NewsCard';
 import SteamCalendar from '../components/SteamCalendar/SteamCalendar';
 import { useNews } from '../context/NewsContext';
-import { BookOpen, Newspaper, Rocket, SortAsc, Star, Trophy } from 'lucide-react';
+import { BookOpen, FileText, Newspaper, Rocket, SortAsc, Star, Trophy } from 'lucide-react';
 import './CategoryPage.css';
 
 const categoryConfig = {
   news: { title: 'ข่าวเกม', icon: Newspaper, desc: 'ข่าวสารล่าสุดจากวงการเกมทั่วโลก' },
+  articles: { title: 'บทความ', icon: FileText, desc: 'บทความพิเศษและสกู๊ปน่าสนใจจากวงการเกม' },
   reviews: { title: 'รีวิวเกม', icon: Star, desc: 'รีวิวเชิงลึกจากทีมงานผู้เชี่ยวชาญ' },
   guides: { title: 'ไกด์ & คู่มือ', icon: BookOpen, desc: 'คู่มือและเทคนิคที่ช่วยให้คุณเล่นเก่งขึ้น' },
   esports: { title: 'อีสปอร์ต', icon: Trophy, desc: 'ติดตามผลการแข่งขันและวงการอีสปอร์ต' },

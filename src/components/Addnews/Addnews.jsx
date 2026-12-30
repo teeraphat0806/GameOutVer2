@@ -162,10 +162,13 @@ export default function Addnews() {
     deleteArticle,
     setArticleFeatured,
     clearAllFeatured,
+    setArticleWatch,
+    clearAllWatch,
     featured,
+    watchGames,
   } = useNews();
   const featuredCount = featured.length;
-  const watchCount = articles.filter((a) => a.gameInfo?.watch).length;
+  const watchCount = watchGames.length;
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   // สถานะการเข้าสู่ระบบของทีมงาน (ตรวจสอบผ่าน Auth.js Session — ไม่เก็บรหัสผ่านในเบราว์เซอร์)
@@ -1225,6 +1228,17 @@ export default function Addnews() {
                             <span>{art.featured ? 'ข่าวเด่น' : 'ตั้งเด่น'}</span>
                           </button>
 
+                          {/* ปุ่มตั้ง/ปลดเกมที่น่าจับตามอง */}
+                          <button
+                            type="button"
+                            className={`act-btn act-btn--featured ${art.gameInfo?.watch ? 'act-btn--featured-on' : ''}`}
+                            onClick={() => setArticleWatch(art.id, !art.gameInfo?.watch)}
+                            title={art.gameInfo?.watch ? 'นำออกจากเกมที่น่าจับตามอง' : 'แสดงในเกมที่น่าจับตามอง'}
+                          >
+                            <Gamepad2 size={15} />
+                            <span>{art.gameInfo?.watch ? 'น่าจับตา' : 'จับตามอง'}</span>
+                          </button>
+
                           {/* ปุ่มแก้ไขบทความ */}
                           <button
                             type="button"
@@ -1524,6 +1538,7 @@ export default function Addnews() {
                         }}
                       >
                         <option value="news">📰 ข่าวทั่วไป (News)</option>
+                        <option value="articles">📝 บทความ (Articles)</option>
                         <option value="guides">📖 ไกด์ & ทริค (Guides)</option>
                         <option value="esports">🏆 อีสปอร์ต (Esports)</option>
                         <option value="upcoming">🚀 เกมเร็วๆ นี้ (Upcoming)</option>
@@ -1903,10 +1918,43 @@ export default function Addnews() {
                     </strong>
                     <small>
                       การ์ดเกมหน้าแรก (สูงสุด 8 ข่าว เรียงจากใหม่สุด)
-                      {watchCount > 0 && ` · ตอนนี้มี ${watchCount} ข่าว`}
+                      {watchCount > 0 && ` · ตอนนี้มี ${watchCount}/8 ข่าว`}
+                      {watchCount >= 8 && !gameInfo.watch && ' (หากเปิดข่าวนี้ ระบบจะปลดข่าวเก่าสุดออกอัตโนมัติ)'}
                     </small>
                   </span>
                 </label>
+
+                {watchCount > 0 && (
+                  <div className="addnews-featured-manager">
+                    <div className="addnews-featured-manager__head">
+                      <span>เกมที่น่าจับตามองที่กำลังแสดง ({watchCount}/8)</span>
+                      <button
+                        type="button"
+                        className="addnews-featured-manager__clear"
+                        onClick={clearAllWatch}
+                      >
+                        ล้างทั้งหมด
+                      </button>
+                    </div>
+                    <ul className="addnews-featured-manager__list">
+                      {watchGames.slice(0, 8).map((item) => (
+                        <li key={item.id} className="addnews-featured-manager__item">
+                          <span className="addnews-featured-manager__title">
+                            {item.gameInfo?.name || item.title}
+                          </span>
+                          <button
+                            type="button"
+                            className="addnews-featured-manager__remove"
+                            onClick={() => setArticleWatch(item.id, false)}
+                            title="นำออกจากเกมที่น่าจับตามอง"
+                          >
+                            <X size={14} /> นำออก
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 {gameInfo.watch && (
                   <div className="addnews-gameinfo">

@@ -18,6 +18,7 @@ import './HomePage.css';
 const newsSectionTitles = {
   all: 'เนื้อหาข้อมูลทั้งหมด',
   news: 'เนื้อหาข่าวสารเกมใหม่ล่าสุด',
+  articles: 'บทความเกมล่าสุด',
   reviews: 'รีวิวเกมล่าสุด',
   guides: 'ไกด์และคู่มือเกมล่าสุด',
   esports: 'ข่าวอีสปอร์ตล่าสุด',

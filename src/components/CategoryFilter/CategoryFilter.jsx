@@ -1,13 +1,14 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { BookOpen, Clapperboard, Gamepad2, Newspaper, Rocket, Star, Trophy } from 'lucide-react';
+import { BookOpen, Clapperboard, FileText, Gamepad2, Newspaper, Rocket, Star, Trophy } from 'lucide-react';
 import { categories } from '../../data/mockData';
 import './CategoryFilter.css';
 
 const categoryIcons = {
   all: Gamepad2,
   news: Newspaper,
+  articles: FileText,
   reviews: Star,
   guides: BookOpen,
   esports: Trophy,
